@@ -15,42 +15,87 @@
  *@
 
 @import uk.gov.hmrc.govukfrontend.views.html.components.*
+@import java.time.format.DateTimeFormatter
+@import models.responses.LatestApplication
 
 @this(
     layout: templates.Layout,
-    govukSummaryList : GovukSummaryList
+    govukTable: GovukTable
 )
 
-@(makeClaimUrl: String)(implicit request: Request[_], messages: Messages)
-
-@layout(pageTitle = titleNoForm(messages("manageEuvatClaim.title")), useFullGrid = true) {
-
-    <h1 class="govuk-heading-l">@messages("manageEuvatClaim.heading")</h1>
-
-    <p class="govuk-body-l">@messages("manageEuvatClaim.p")</p>
+@(makeClaimUrl: String, applications: List[LatestApplication])(implicit request: Request[_], messages: Messages)
+@dateFormatter = @{ DateTimeFormatter.ofPattern("MMM yyyy") }
+@displayStatus(application: LatestApplication) = @{
+    application.submissionStatus match {
+        case Some("S") => @messages("manageEuvatClaim.status.s")
+        case _         =>
+            application.applicationStatus match {
+                case Some("D") => @messages("manageEuvatClaim.status.d")
+                case Some("A") => @messages("manageEuvatClaim.status.a")
+                case _ =>
+            }
+    }
+}
+@displayAction(application: LatestApplication) = @{
+    application.submissionStatus match {
+        case Some("S") => ("View", "Amend")
+        case _         =>
+            application.applicationStatus match {
+                case Some("D") | case Some("A") => ("View", "Delete")
+                case _ =>
+            }
+    }
+}
+@layout(pageTitle = titleNoForm(messages("manageEuvatClaim.title")), useFullGrid = true, showBackLink = false) {
+    <a href="#" class="govuk-back-link">@messages("manageEuvatClaim.backLink")</a>
 
     <div class ="govuk-grid-row">
-     <div class="govuk-grid-column-one-half">
-      <div class="govuk-summary-card">
-       <div class="govuk-summary-card__content">
-        <h2 class="govuk-heading-m">
-         <a href="@makeClaimUrl" class="govuk-link">@messages("manageEuvatClaim.grid1.heading")</a>
-        </h2>
-        <p class="govuk-body">@messages("manageEuvatClaim.grid1.p")</p>
-       </div>
-      </div>
-     </div>
-
-     <div class="govuk-grid-column-one-half">
-      <div class="govuk-summary-card">
-       <div class="govuk-summary-card__content">
-        <h2 class="govuk-heading-m">
-         <a href="" class="govuk-link">@messages("manageEuvatClaim.grid2.heading")</a>
-        </h2>
-        <p class="govuk-body">@messages("manageEuvatClaim.grid2.p")</p>
-       </div>
-      </div>
-     </div>
-
+        <div class="govuk-grid-column-two-thirds">
+            <h1 class="govuk-heading-l">@messages("manageEuvatClaim.h1")</h1>
+            <p class="govuk-body-l">@messages("manageEuvatClaim.p1")</p>
+            <a href="@makeClaimUrl" class="govuk-button" draggable="false" role="button">
+                @messages("manageEuvatClaim.button")
+            </a>
+            <h2 class="govuk-heading-m">@messages("manageEuvatClaim.h2", applications.size.toString)</h2>
+            <p class="govuk-body">@messages("manageEuvatClaim.p2")</p>
+        </div>
     </div>
+
+    <div class ="govuk-grid-row">
+        <div class="govuk-grid-column-full">
+            @if(applications.nonEmpty) {
+                @govukTable(Table(
+                    caption = Some(@messages("manageEuvatClaim.caption")),
+                    captionClasses = "govuk-table__caption--m",
+                    firstCellIsHeader = true,
+                    head = Some(Seq(
+                        HeadCell(content = Text("Country")),
+                        HeadCell(content = Text("Refund period")),
+                        HeadCell(content = Text("Reference")),
+                        HeadCell(content = Text("Status")),
+                        HeadCell(content = Text("Actions"))
+                    )),
+                    rows = applications.map { application =>
+                        Seq(
+                            TableRow(content = Text(application.refundingCountryCode)),
+                            TableRow(content = Text(application.periodStartDate.format(dateFormatter) +
+                                " to " + application.periodEndDate.format(dateFormatter)
+                            )),
+                            TableRow(content = Text(application.applicationNumber)),
+                            TableRow(content = Text(displayStatus(application).toString)),
+                            TableRow(content = HtmlContent(
+                                s"""<ul class="govuk-summary-list__actions-list">
+                                    <li class="govuk-summary-list__actions-list-item"><a class="govuk-link" href="#">View<span class="govuk-visually-hidden">View for</span></a></li>
+                                    <li class="govuk-summary-list__actions-list-item"><a class="govuk-link" href="#">Delete<span class="govuk-visually-hidden">Delete for</span></a></li>
+                                </ul>"""
+                            ))
+                        )
+                    }
+                ))
+            } else {
+                <p class="govuk-body">You have no EU VAT refund claims.</p>
+            }
+        </div>
+    </div>
+
 }

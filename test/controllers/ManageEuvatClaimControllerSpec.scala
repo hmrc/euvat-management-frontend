@@ -18,6 +18,7 @@ package controllers
 
 import base.SpecBase
 import config.FrontendAppConfig
+import models.responses.{LatestApplication, LatestApplicationResponse}
 import org.mockito.ArgumentMatchers.any
 import org.mockito.Mockito.when
 import org.scalatestplus.mockito.MockitoSugar
@@ -28,14 +29,29 @@ import play.api.test.Helpers.*
 import repositories.SessionRepository
 import views.html.ManageEuvatClaimView
 
+import java.time.LocalDateTime
 import scala.concurrent.Future
 
 class ManageEuvatClaimControllerSpec extends SpecBase with MockitoSugar {
+  private val latestApplication = LatestApplication(
+    applicationId        = 1001L,
+    refundingCountryCode = "DE",
+    periodStartDate      = LocalDateTime.parse("2025-01-01T00:00:00"),
+    periodEndDate        = LocalDateTime.parse("2025-10-31T00:00:00"),
+    applicationNumber    = "XI0000000001437932",
+    applicationStatus    = Some("D"),
+    submissionStatus     = None,
+    applicationVersion   = LocalDateTime.parse("2025-11-01T10:00:00")
+  )
 
   "ManageEuvatClaim Controller" - {
 
     "must return OK and the correct view for a GET" in {
       val application = applicationBuilder(userAnswers = Some(emptyUserAnswers)).build()
+      val response = LatestApplicationResponse(
+        applications     = List(latestApplication),
+        totalApplication = 1
+      )
 
       running(application) {
         val request = FakeRequest(GET, routes.ManageEuvatClaimController.onPageLoad().url)
@@ -46,7 +62,7 @@ class ManageEuvatClaimControllerSpec extends SpecBase with MockitoSugar {
         val view = application.injector.instanceOf[ManageEuvatClaimView]
 
         status(result) mustEqual OK
-        contentAsString(result) mustEqual view(config.makeClaimUrl)(request, messages(application)).toString
+        contentAsString(result) mustEqual view(config.makeClaimUrl, List(latestApplication))(request, messages(application)).toString
       }
     }
 
@@ -65,7 +81,7 @@ class ManageEuvatClaimControllerSpec extends SpecBase with MockitoSugar {
         val view = application.injector.instanceOf[ManageEuvatClaimView]
 
         status(result) mustEqual OK
-        contentAsString(result) mustEqual view(config.makeClaimUrl)(request, messages(application)).toString
+        contentAsString(result) mustEqual view(config.makeClaimUrl, List(latestApplication))(request, messages(application)).toString
       }
     }
 
@@ -85,7 +101,7 @@ class ManageEuvatClaimControllerSpec extends SpecBase with MockitoSugar {
         val view = application.injector.instanceOf[ManageEuvatClaimView]
 
         status(result) mustEqual OK
-        contentAsString(result) mustEqual view(config.makeClaimUrl)(request, messages(application)).toString
+        contentAsString(result) mustEqual view(config.makeClaimUrl, List(latestApplication))(request, messages(application)).toString
       }
     }
 

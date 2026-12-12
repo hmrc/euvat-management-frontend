@@ -46,9 +46,7 @@ unauthorised.heading = You can’t access this service with this account
 unauthorised.guidance = You do not have access to this service.
 
 manageEuvatClaim.title = Claim an EU VAT refund
-manageEuvatClaim.heading = Claim an EU VAT refund
+manageEuvatClaim.h1 = Claim an EU VAT refund
 manageEuvatClaim.p = Use this service to claim back VAT on purchases or imports from an EU member state.
-manageEuvatClaim.grid1.heading = Make a claim for an EU VAT refund
-manageEuvatClaim.grid1.p = Start a new claim for an EU VAT refund.
-manageEuvatClaim.grid2.heading = View or manage claims
-manageEuvatClaim.grid2.p = You have submitted 2 claims and have 1 claim in progress.
+manageEuvatClaim.button = Start a new claim
+manageEuvatClaim.h2 = You have {0} claims
