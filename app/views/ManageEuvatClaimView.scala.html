@@ -17,22 +17,30 @@
 @import uk.gov.hmrc.govukfrontend.views.html.components.*
 @import java.time.format.DateTimeFormatter
 @import models.responses.LatestApplication
+@import config.FrontendAppConfig
 
 @this(
     layout: templates.Layout,
     govukTable: GovukTable
 )
 
-@(makeClaimUrl: String, applications: List[LatestApplication])(implicit request: Request[_], messages: Messages)
+@(config: FrontendAppConfig, applications: List[LatestApplication])(implicit request: Request[_], messages: Messages)
 @dateFormatter = @{ DateTimeFormatter.ofPattern("MMM yyyy") }
+@countryName(countryCode: String) = @{
+    if (messages.lang.code == "cy") {
+        config.euCountriesInWelsh.get(countryCode).getOrElse("")
+    } else {
+        config.euCountriesInEng.get(countryCode).getOrElse("")
+    }
+}
 @displayStatus(application: LatestApplication) = @{
     application.submissionStatus match {
-        case Some("S") => @messages("manageEuvatClaim.status.s")
+        case Some("S") => messages("manageEuvatClaim.status.s")
         case _         =>
             application.applicationStatus match {
-                case Some("D") => @messages("manageEuvatClaim.status.d")
-                case Some("A") => @messages("manageEuvatClaim.status.a")
-                case _ =>
+                case Some("D") => messages("manageEuvatClaim.status.d")
+                case Some("A") => messages("manageEuvatClaim.status.a")
+                case _         => ""
             }
     }
 }
@@ -41,8 +49,19 @@
         case Some("S") => ("View", "Amend")
         case _         =>
             application.applicationStatus match {
-                case Some("D") | case Some("A") => ("View", "Delete")
-                case _ =>
+                case Some("D") | Some("A") => ("View", "Delete")
+                case _                     => ("", "")
+            }
+    }
+}
+@actionLink(application: LatestApplication) = @{
+    application.submissionStatus match {
+        case Some("S") => (config.viewClaimUrl, config.amendClaimUrl)
+        case _         =>
+            application.applicationStatus match {
+                case Some("D") => (config.updateClaimUrl, config.deleteClaimUrl)
+                case Some("A") => (config.updateAmendClaimUrl, config.deleteClaimUrl)
+                case _         => ("", "")
             }
     }
 }
@@ -53,7 +72,7 @@
         <div class="govuk-grid-column-two-thirds">
             <h1 class="govuk-heading-l">@messages("manageEuvatClaim.h1")</h1>
             <p class="govuk-body-l">@messages("manageEuvatClaim.p1")</p>
-            <a href="@makeClaimUrl" class="govuk-button" draggable="false" role="button">
+            <a href="@{config.makeClaimUrl}" class="govuk-button" draggable="false" role="button">
                 @messages("manageEuvatClaim.button")
             </a>
             <h2 class="govuk-heading-m">@messages("manageEuvatClaim.h2", applications.size.toString)</h2>
@@ -65,7 +84,7 @@
         <div class="govuk-grid-column-full">
             @if(applications.nonEmpty) {
                 @govukTable(Table(
-                    caption = Some(@messages("manageEuvatClaim.caption")),
+                    caption = Some(messages("manageEuvatClaim.caption")),
                     captionClasses = "govuk-table__caption--m",
                     firstCellIsHeader = true,
                     head = Some(Seq(
@@ -76,8 +95,9 @@
                         HeadCell(content = Text("Actions"))
                     )),
                     rows = applications.map { application =>
+                        val actions = displayAction(application)
                         Seq(
-                            TableRow(content = Text(application.refundingCountryCode)),
+                            TableRow(content = Text(countryName(application.refundingCountryCode))),
                             TableRow(content = Text(application.periodStartDate.format(dateFormatter) +
                                 " to " + application.periodEndDate.format(dateFormatter)
                             )),
@@ -85,8 +105,22 @@
                             TableRow(content = Text(displayStatus(application).toString)),
                             TableRow(content = HtmlContent(
                                 s"""<ul class="govuk-summary-list__actions-list">
-                                    <li class="govuk-summary-list__actions-list-item"><a class="govuk-link" href="#">View<span class="govuk-visually-hidden">View for</span></a></li>
-                                    <li class="govuk-summary-list__actions-list-item"><a class="govuk-link" href="#">Delete<span class="govuk-visually-hidden">Delete for</span></a></li>
+                                    <li class="govuk-summary-list__actions-list-item">
+                                        <a class="govuk-link" href="${actionLink(application)._1}">${actions._1}
+                                            <span class="govuk-visually-hidden">
+                                                ${displayStatus(application).toString} claim for ${countryName(application.refundingCountryCode)},
+                                                    ${application.periodStartDate.format(dateFormatter)} to ${application.periodEndDate.format(dateFormatter)}
+                                            </span>
+                                        </a>
+                                    </li>
+                                    <li class="govuk-summary-list__actions-list-item">
+                                        <a class="govuk-link" href="${actionLink(application)._2}">${actions._2}
+                                            <span class="govuk-visually-hidden">
+                                                ${displayStatus(application).toString} claim for ${countryName(application.refundingCountryCode)},
+                                                    ${application.periodStartDate.format(dateFormatter)} to ${application.periodEndDate.format(dateFormatter)}
+                                            </span>
+                                        </a>
+                                    </li>
                                 </ul>"""
                             ))
                         )

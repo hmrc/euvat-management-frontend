@@ -16,18 +16,19 @@
 
 package controllers.actions
 
-import com.google.inject.Inject
 import config.FrontendAppConfig
 import controllers.routes
 import models.requests.IdentifierRequest
-import play.api.mvc.Results.*
 import play.api.mvc.*
+import play.api.mvc.Results.*
 import uk.gov.hmrc.auth.core.*
+import uk.gov.hmrc.auth.core.AffinityGroup.Agent
 import uk.gov.hmrc.auth.core.retrieve.v2.Retrievals
 import uk.gov.hmrc.auth.core.retrieve.~
 import uk.gov.hmrc.http.{HeaderCarrier, UnauthorizedException}
 import uk.gov.hmrc.play.http.HeaderCarrierConverter
 
+import javax.inject.Inject
 import scala.concurrent.{ExecutionContext, Future}
 
 trait IdentifierAction extends ActionBuilder[IdentifierRequest, AnyContent] with ActionFunction[Request, IdentifierRequest]
@@ -38,68 +39,40 @@ class AuthenticatedIdentifierAction @Inject() (
   val parser: BodyParsers.Default
 )(implicit val executionContext: ExecutionContext)
     extends IdentifierAction
-    with AuthorisedFunctions {
+    with AuthorisedFunctions:
 
-  private def usingSupportedAffinityAndEnrolments(
+  private def checkForSupportedEnrolment(
     affinityGroup: AffinityGroup,
     enrolments: Enrolments
-  ): Boolean = {
-    // Map enrolment keys → required identifier name
-    val requiredIdentifiers: Map[String, String] = Map(
-      "HMRC-EU-REF-ORG" -> "VATRegNo",
-      "HMCE-VAT-AGNT"   -> "AgentRefNo",
-      "HMRC-NOVRN-AGNT" -> "VATAgentRefNo"
-    )
+  ): Option[EnrolmentIdentifier] =
+    enrolments.enrolments.collectFirst:
+      case e @ Enrolment("HMRC-EU-REF-ORG", identifiers, _, _) if e.isActivated && affinityGroup != Agent =>
+        e.identifiers.filter(_.key == "VATRegNo").head
+      case e @ Enrolment("HMCE-VAT-AGNT", identifiers, _, _) if e.isActivated && affinityGroup == Agent =>
+        e.identifiers.filter(_.key == "AgentRefNo").head
+      case e @ Enrolment("HMRC-NOVRN-AGNT", identifiers, _, _) if e.isActivated && affinityGroup == Agent =>
+        e.identifiers.filter(_.key == "VATAgentRefNo").head
 
-    // Select which enrolment keys apply for this affinity group
-    val allowedKeys: Set[String] = affinityGroup match {
-      case AffinityGroup.Organisation | AffinityGroup.Individual => Set("HMRC-EU-REF-ORG")
-      case AffinityGroup.Agent                                   => Set("HMCE-VAT-AGNT", "HMRC-NOVRN-AGNT")
-      case _                                                     => Set.empty[String]
-    }
-
-    enrolments.enrolments.exists { enrolment =>
-      enrolment.isActivated &&
-      allowedKeys.contains(enrolment.key) &&
-      requiredIdentifiers.get(enrolment.key).exists { requiredIdName =>
-        enrolment.identifiers.exists(id => id.key == requiredIdName && id.value.trim.nonEmpty)
-      }
-    }
-  }
-
-  override def invokeBlock[A](request: Request[A], block: IdentifierRequest[A] => Future[Result]): Future[Result] = {
+  override def invokeBlock[A](request: Request[A], block: IdentifierRequest[A] => Future[Result]): Future[Result] =
     implicit val hc: HeaderCarrier = HeaderCarrierConverter.fromRequestAndSession(request, request.session)
 
-    authorised().retrieve(Retrievals.affinityGroup and Retrievals.credentials and Retrievals.allEnrolments) {
-      case Some(affinityGroup) ~ Some(credentials) ~ enrolments =>
-        if (usingSupportedAffinityAndEnrolments(affinityGroup, enrolments)) {
-          block(IdentifierRequest(request, credentials.providerId))
-        } else {
-          Future.successful(Redirect(routes.UnauthorisedController.onPageLoad()))
-        }
-      case _ => throw new UnauthorizedException("Unable to retrieve affinity, enrolments or credentials")
-    } recover {
-      case _: NoActiveSession =>
-        Redirect(config.loginUrl, Map("continue" -> Seq(config.loginContinueUrl)))
-      case _: AuthorisationException =>
-        Redirect(routes.UnauthorisedController.onPageLoad())
-    }
-  }
-}
-
-class SessionIdentifierAction @Inject() (
-  val parser: BodyParsers.Default
-)(implicit val executionContext: ExecutionContext)
-    extends IdentifierAction {
-
-  override def invokeBlock[A](request: Request[A], block: IdentifierRequest[A] => Future[Result]): Future[Result] = {
-    implicit val hc: HeaderCarrier = HeaderCarrierConverter.fromRequestAndSession(request, request.session)
-
-    hc.sessionId match {
-      case Some(session) =>
-        block(IdentifierRequest(request, session.value))
-      case None =>
-        Future.successful(Redirect(routes.JourneyRecoveryController.onPageLoad()))
-    }
-  }
-}
+    authorised()
+      .retrieve(Retrievals.affinityGroup and Retrievals.credentials and Retrievals.allEnrolments):
+        case Some(affinityGroup) ~ Some(credentials) ~ enrolments =>
+          checkForSupportedEnrolment(affinityGroup, enrolments) match
+            case None => Future.successful(Redirect(routes.UnauthorisedController.onPageLoad()))
+            case Some(supportedIdentifier) =>
+              block(
+                IdentifierRequest(
+                  request         = request,
+                  userId          = credentials.providerId,
+                  identifierKey   = supportedIdentifier.key,
+                  identifierValue = supportedIdentifier.value,
+                  isAgent         = affinityGroup == Agent
+                )
+              )
+        case _ =>
+          Future.failed(new UnauthorizedException("Unable to retrieve affinity, enrolments or credentials"))
+      .recover:
+        case _: NoActiveSession        => Redirect(config.loginUrl, Map("continue" -> Seq(config.loginContinueUrl)))
+        case _: AuthorisationException => Redirect(routes.UnauthorisedController.onPageLoad())

@@ -1,0 +1,3 @@
+# microservice specific routes
+
+GET         /claim-eu-vat-refund                        controllers.traders.ManageEuvatClaimController.onPageLoad()

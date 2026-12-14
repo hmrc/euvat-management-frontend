@@ -23,7 +23,6 @@ import play.api.mvc.RequestHeader
 
 @Singleton
 class FrontendAppConfig @Inject() (configuration: Configuration) {
-
   val host: String = configuration.get[String]("host")
   val appName: String = configuration.get[String]("appName")
 
@@ -37,12 +36,19 @@ class FrontendAppConfig @Inject() (configuration: Configuration) {
   val loginContinueUrl: String = configuration.get[String]("urls.loginContinue")
   val signOutUrl: String = configuration.get[String]("urls.signOut")
   val makeClaimUrl: String = configuration.get[String]("urls.makeClaimUrl")
+  val viewClaimUrl: String = configuration.get[String]("urls.viewClaimUrl")
+  val updateClaimUrl: String = configuration.get[String]("urls.updateClaimUrl")
+  val amendClaimUrl: String = configuration.get[String]("urls.amendClaimUrl")
+  val updateAmendClaimUrl: String = configuration.get[String]("urls.updateAmendClaimUrl")
+  val deleteClaimUrl: String = configuration.get[String]("urls.deleteClaimUrl")
+
+  val euCountriesInEng: Map[String, String] = configuration.get[Map[String, String]]("eu.member-states")
+  val euCountriesInWelsh: Map[String, String] = configuration.get[Map[String, String]]("eu.member-states-cy")
 
   private val exitSurveyBaseUrl: String = configuration.get[Service]("microservice.services.feedback-frontend").baseUrl
-  val exitSurveyUrl: String             = s"$exitSurveyBaseUrl/feedback/euvat-management-frontend"
+  val exitSurveyUrl: String = s"$exitSurveyBaseUrl/feedback/euvat-management-frontend"
 
-  val languageTranslationEnabled: Boolean =
-    configuration.get[Boolean]("features.welsh-translation")
+  val languageTranslationEnabled: Boolean = configuration.get[Boolean]("features.welsh-translation")
 
   def languageMap: Map[String, Lang] = Map(
     "en" -> Lang("en"),
@@ -51,6 +57,5 @@ class FrontendAppConfig @Inject() (configuration: Configuration) {
 
   val timeout: Int = configuration.get[Int]("timeout-dialog.timeout")
   val countdown: Int = configuration.get[Int]("timeout-dialog.countdown")
-
   val cacheTtl: Long = configuration.get[Int]("mongodb.timeToLiveInSeconds")
 }

@@ -20,19 +20,18 @@ import base.SpecBase
 import config.FrontendAppConfig
 import models.responses.{LatestApplication, LatestApplicationResponse}
 import org.mockito.ArgumentMatchers.any
+import org.mockito.Mockito
 import org.mockito.Mockito.when
 import org.scalatestplus.mockito.MockitoSugar
-import org.scalatestplus.mockito.MockitoSugar.mock
-import play.api.inject.bind
 import play.api.test.FakeRequest
 import play.api.test.Helpers.*
-import repositories.SessionRepository
 import views.html.ManageEuvatClaimView
 
 import java.time.LocalDateTime
 import scala.concurrent.Future
 
 class ManageEuvatClaimControllerSpec extends SpecBase with MockitoSugar {
+
   private val latestApplication = LatestApplication(
     applicationId        = 1001L,
     refundingCountryCode = "DE",
@@ -44,66 +43,45 @@ class ManageEuvatClaimControllerSpec extends SpecBase with MockitoSugar {
     applicationVersion   = LocalDateTime.parse("2025-11-01T10:00:00")
   )
 
-  "ManageEuvatClaim Controller" - {
+  "must return OK and the correct view for a GET" in {
+    val application = applicationBuilder().build()
+    val response = LatestApplicationResponse(
+      applications     = List(latestApplication),
+      totalApplication = 1
+    )
+    when(mockEuVatRefundsService.getLatestApplications(any())(any()))
+      .thenReturn(Future.successful(LatestApplicationResponse(applications = List(latestApplication), totalApplication = 1)))
 
-    "must return OK and the correct view for a GET" in {
-      val application = applicationBuilder(userAnswers = Some(emptyUserAnswers)).build()
-      val response = LatestApplicationResponse(
-        applications     = List(latestApplication),
-        totalApplication = 1
-      )
+    running(application) {
+      val request = FakeRequest(GET, controllers.traders.routes.ManageEuvatClaimController.onPageLoad().url)
+      val result = route(application, request).value
+      val config = application.injector.instanceOf[FrontendAppConfig]
+      val view = application.injector.instanceOf[ManageEuvatClaimView]
 
-      running(application) {
-        val request = FakeRequest(GET, routes.ManageEuvatClaimController.onPageLoad().url)
-
-        val result = route(application, request).value
-        val config = application.injector.instanceOf[FrontendAppConfig]
-
-        val view = application.injector.instanceOf[ManageEuvatClaimView]
-
-        status(result) mustEqual OK
-        contentAsString(result) mustEqual view(config.makeClaimUrl, List(latestApplication))(request, messages(application)).toString
-      }
+      status(result) mustEqual OK
+      contentAsString(result) mustEqual view(config, List(latestApplication))(request, messages(application)).toString
     }
-
-    "must return OK and the correct view for a GET when session is set" in {
-      val mockSessionRepository = mock[SessionRepository]
-      when(mockSessionRepository.set(any())) thenReturn Future.successful(true)
-
-      val application = applicationBuilder(userAnswers = None)
-        .overrides(bind[SessionRepository].toInstance(mockSessionRepository))
-        .build()
-
-      running(application) {
-        val request = FakeRequest(GET, routes.ManageEuvatClaimController.onPageLoad().url)
-        val result = route(application, request).value
-        val config = application.injector.instanceOf[FrontendAppConfig]
-        val view = application.injector.instanceOf[ManageEuvatClaimView]
-
-        status(result) mustEqual OK
-        contentAsString(result) mustEqual view(config.makeClaimUrl, List(latestApplication))(request, messages(application)).toString
-      }
-    }
-
-    "must still return OK even if sessionRepository.set returns false" in {
-      val mockSessionRepository = mock[SessionRepository]
-      when(mockSessionRepository.set(any())) thenReturn Future.successful(false)
-
-      val application = applicationBuilder(userAnswers = Some(emptyUserAnswers))
-        .overrides(bind[SessionRepository].toInstance(mockSessionRepository))
-        .build()
-
-      running(application) {
-        val request = FakeRequest(GET, routes.ManageEuvatClaimController.onPageLoad().url)
-
-        val result = route(application, request).value
-        val config = application.injector.instanceOf[FrontendAppConfig]
-        val view = application.injector.instanceOf[ManageEuvatClaimView]
-
-        status(result) mustEqual OK
-        contentAsString(result) mustEqual view(config.makeClaimUrl, List(latestApplication))(request, messages(application)).toString
-      }
-    }
-
   }
+
+  "must return journey recovery page if service method returning null" in {
+    val application = applicationBuilder().build()
+    val response = LatestApplicationResponse(
+      applications     = List.empty,
+      totalApplication = 0
+    )
+
+    when(mockEuVatRefundsService.getLatestApplications(any())(any()))
+      .thenReturn(Future.successful(null))
+
+    running(application) {
+      val request = FakeRequest(GET, controllers.traders.routes.ManageEuvatClaimController.onPageLoad().url)
+      val result = route(application, request).value
+      val config = application.injector.instanceOf[FrontendAppConfig]
+      val view = application.injector.instanceOf[ManageEuvatClaimView]
+
+      status(result) mustEqual SEE_OTHER
+      redirectLocation(result).value mustEqual controllers.routes.JourneyRecoveryController.onPageLoad().url
+    }
+  }
+
 }
