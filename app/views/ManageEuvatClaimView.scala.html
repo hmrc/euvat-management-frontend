@@ -75,8 +75,12 @@
             <a href="@{config.makeClaimUrl}" class="govuk-button" draggable="false" role="button">
                 @messages("manageEuvatClaim.button")
             </a>
-            <h2 class="govuk-heading-m">@messages("manageEuvatClaim.h2", applications.size.toString)</h2>
-            <p class="govuk-body">@messages("manageEuvatClaim.p2")</p>
+            @if(applications.nonEmpty) {
+                <h2 class="govuk-heading-m">@messages("manageEuvatClaim.h2", applications.size.toString)</h2>
+                <p class="govuk-body">@messages("manageEuvatClaim.p2")</p>
+            } else {
+                <p class="govuk-body">@messages("manageEuvatClaim.p3")</p>
+            }
         </div>
     </div>
 
@@ -85,8 +89,8 @@
             @if(applications.nonEmpty) {
                 @govukTable(Table(
                     caption = Some(messages("manageEuvatClaim.caption")),
-                    captionClasses = "govuk-table__caption--m",
-                    firstCellIsHeader = true,
+                    captionClasses = "govuk-table__caption govuk-visually-hidden",
+                    firstCellIsHeader = false,
                     head = Some(Seq(
                         HeadCell(content = Text("Country")),
                         HeadCell(content = Text("Refund period")),
@@ -101,7 +105,8 @@
                             TableRow(content = Text(application.periodStartDate.format(dateFormatter) +
                                 " to " + application.periodEndDate.format(dateFormatter)
                             )),
-                            TableRow(content = Text(application.applicationNumber)),
+                            TableRow(content = Text(application.applicationNumber.toString),
+                                classes = "app-wrap-text"),
                             TableRow(content = HtmlContent(displayStatus(application).toString match {
                                 case status if Set(messages("manageEuvatClaim.status.a"), messages("manageEuvatClaim.status.d")).contains(status) =>
                                     s"""<strong class="govuk-tag govuk-tag--blue">$status</strong>"""
@@ -130,8 +135,6 @@
                         )
                     }
                 ))
-            } else {
-                <p class="govuk-body">You have no EU VAT refund claims.</p>
             }
         </div>
     </div>
