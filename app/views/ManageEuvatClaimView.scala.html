@@ -103,13 +103,9 @@
                             )),
                             TableRow(content = Text(application.applicationNumber)),
                             TableRow(content = HtmlContent(displayStatus(application).toString match {
-            case status if Set(
-            messages("manageEuvatClaim.status.a"),
-            messages("manageEuvatClaim.status.d")
-            ).contains(status) =>
-            s"""<strong class="govuk-tag govuk-tag--blue">$status</strong>"""
-
-            case status => status
+                                case status if Set(messages("manageEuvatClaim.status.a"), messages("manageEuvatClaim.status.d")).contains(status) =>
+                                    s"""<strong class="govuk-tag govuk-tag--blue">$status</strong>"""
+                                case status => status
                             })),
                             TableRow(content = HtmlContent(
                                 s"""<ul class="govuk-summary-list__actions-list">
