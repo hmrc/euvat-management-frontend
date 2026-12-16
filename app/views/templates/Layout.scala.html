@@ -36,7 +36,7 @@
     fullMainContent: FullMainContent
 )
 
-@(pageTitle: String, showBackLink: Boolean = true, timeout: Boolean = true, showSignOut: Boolean = true, showHmrcBanner: Boolean = false, useThreeQuartersGrid: Boolean = false, useFullGrid: Boolean = false, backLink: Option[String] = None)(contentBlock: Html)(implicit rh: RequestHeader, messages: Messages)
+@(pageTitle: String, showBackLink: Boolean = true, timeout: Boolean = true, showSignOut: Boolean = true, backLinkText: Option[String] = None, showHmrcBanner: Boolean = false, useThreeQuartersGrid: Boolean = false, useFullGrid: Boolean = false, backLinkUrl: Option[String] = None)(contentBlock: Html)(implicit rh: RequestHeader, messages: Messages)
 
 @head = {
     @if(timeout) {
@@ -82,5 +82,7 @@
         phaseBanner = Some(alphaBanner(appConfig.feedbackUrl))
     ),
     isWelshTranslationAvailable = appConfig.languageTranslationEnabled,
-    backLink = if (showBackLink) backLink.map(BackLink(_)).orElse(Some(BackLink.mimicsBrowserBackButtonViaJavaScript)) else None
+    backLink = if (showBackLink) Some(backLinkUrl.fold(BackLink.mimicsBrowserBackButtonViaJavaScript)(url =>
+        backLinkText.fold(BackLink(href = url))(text => BackLink(href = url, content = Text(text)))
+    )) else None
 ))(content)

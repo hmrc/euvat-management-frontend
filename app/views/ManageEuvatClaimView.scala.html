@@ -65,9 +65,7 @@
             }
     }
 }
-@layout(pageTitle = titleNoForm(messages("manageEuvatClaim.title")), useFullGrid = true, showBackLink = false) {
-    <a href="#" class="govuk-back-link">@messages("manageEuvatClaim.backLink")</a>
-
+@layout(pageTitle = titleNoForm(messages("manageEuvatClaim.title")), useFullGrid = true, backLinkUrl = Some("#"), backLinkText = Some(messages("manageEuvatClaim.backLink"))) {
     <div class ="govuk-grid-row">
         <div class="govuk-grid-column-two-thirds">
             <h1 class="govuk-heading-l">@messages("manageEuvatClaim.h1")</h1>
