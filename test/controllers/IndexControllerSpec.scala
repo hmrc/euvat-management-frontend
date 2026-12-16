@@ -17,23 +17,31 @@
 package controllers
 
 import base.SpecBase
-import play.api.test.FakeRequest
+import controllers.actions.FakeIdentifierAction
+import play.api.mvc.BodyParsers
+import play.api.test.*
 import play.api.test.Helpers.*
 
 class IndexControllerSpec extends SpecBase {
+  private val identifierValue = "999900108"
+  private def buildController(isAgent: Boolean): IndexController = {
+    val fakeIdentifierAction = new FakeIdentifierAction(stubControllerComponents().parsers)
+
+    new IndexController(stubMessagesControllerComponents(), fakeIdentifierAction)
+  }
 
   "Index Controller" - {
 
     "must redirect to eu vat claim landing page and the correct view for a GET" in {
-
+      val controller = buildController(isAgent = true)
       val application = applicationBuilder(userAnswers = None).build()
 
       running(application) {
         val request = FakeRequest(GET, routes.IndexController.onPageLoad().url)
-        val result = route(application, request).value
+        val result = controller.onPageLoad()(request)
 
         status(result) mustEqual SEE_OTHER
-        redirectLocation(result).value mustBe controllers.traders.routes.ManageEuvatClaimController.onPageLoad().url
+        redirectLocation(result).value mustBe controllers.traders.routes.ManageEuvatClaimController.onPageLoad(identifierValue).url
       }
     }
   }

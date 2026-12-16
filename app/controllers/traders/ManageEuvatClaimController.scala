@@ -44,9 +44,9 @@ class ManageEuvatClaimController @Inject() (
     with I18nSupport
     with Logging {
 
-  def onPageLoad: Action[AnyContent] = (identify andThen getData).async { implicit request =>
+  def onPageLoad(clientVrn: String): Action[AnyContent] = (identify andThen getData).async { implicit request =>
     service
-      .getLatestApplications(buildAppRequest(request.userId))
+      .getLatestApplications(buildAppRequest(clientVrn))
       .map(latestResp => Ok(view(appConfig, latestResp.applications)))
       .recover { case e =>
         logger.error("Failed to retrieve data from backend", e)
@@ -54,9 +54,9 @@ class ManageEuvatClaimController @Inject() (
       }
   }
 
-  private def buildAppRequest(userId: String): LatestApplicationRequest = {
+  private def buildAppRequest(clientVatRegNumber: String): LatestApplicationRequest = {
     LatestApplicationRequest(
-      applicantVatRegNumber = userId,
+      applicantVatRegNumber = clientVatRegNumber,
       refundingCountry      = None,
       startDate             = None,
       endDate               = None,
