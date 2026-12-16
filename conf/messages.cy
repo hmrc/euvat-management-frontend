@@ -57,3 +57,4 @@ manageEuvatClaim.status.s = Submitted
 manageEuvatClaim.status.a = Amend in progress
 manageEuvatClaim.status.d = In progress
 manageEuvatClaim.p3 = You do not have any existing claims.
+manageEuvatClaim.reference = Details not added
