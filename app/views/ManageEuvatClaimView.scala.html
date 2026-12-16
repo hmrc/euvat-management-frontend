@@ -105,8 +105,7 @@
                                 application.applicationNumber.toString
                             } else {
                                 messages("manageEuvatClaim.reference")
-                            }),
-                            classes = "app-wrap-text"),
+                            }), classes = "app-wrap-text"),
                             TableRow(content = HtmlContent(displayStatus(application).toString match {
                                 case status if Set(messages("manageEuvatClaim.status.a"), messages("manageEuvatClaim.status.d")).contains(status) =>
                                     s"""<strong class="govuk-tag govuk-tag--blue">$status</strong>"""
