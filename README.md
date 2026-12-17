@@ -19,6 +19,9 @@ the ability to complete amendments to claims submitted.
 
 - Login to Auth wizard: http://localhost:9949/auth-login-stub/gg-sign-in with redirect URL: `http://localhost:18500/manage-eu-vat`
 
+The euvat-refunds connector initiates an agent client download via `GET /euvat-refunds/agents/client-download`,
+using the authenticated caller's headers. The backend returns browser and business service wait intervals in milliseconds.
+
 ### License
 
 This code is /open source software licensed under the [Apache 2.0 License]("http://www.apache.org/licenses/LICENSE-2.0.html").
