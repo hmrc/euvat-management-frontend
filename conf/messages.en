@@ -51,6 +51,7 @@ manageEuvatClaim.h1 = Claim an EU VAT refund
 manageEuvatClaim.p1 = Use this service to claim back VAT on purchases or imports from an EU member state.
 manageEuvatClaim.button = Start a new claim
 manageEuvatClaim.h2 = You have {0} claims
+manageEuvatClaim.h2.1 = You have {0} claim
 manageEuvatClaim.p2 = You can amend claims submitted less than 2 years ago.
 manageEuvatClaim.caption = Your EU VAT refund claims
 manageEuvatClaim.status.s = Submitted
