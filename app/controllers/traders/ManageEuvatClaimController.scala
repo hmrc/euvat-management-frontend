@@ -27,6 +27,7 @@ import services.EuVatRefundsService
 import uk.gov.hmrc.play.bootstrap.frontend.controller.FrontendBaseController
 import views.html.ManageEuvatClaimView
 
+import java.util.UUID
 import javax.inject.Inject
 import scala.concurrent.ExecutionContext
 
@@ -47,7 +48,10 @@ class ManageEuvatClaimController @Inject() (
   def onPageLoad(clientVrn: String): Action[AnyContent] = (identify andThen getData).async { implicit request =>
     service
       .getLatestApplications(buildAppRequest(clientVrn))
-      .map(latestResp => Ok(view(appConfig, latestResp.applications)))
+      .map(latestResp =>
+        val userType = if (request.isAgent) "agent" else "trader"
+        Ok(view(appConfig, latestResp.applications, userType, clientVrn, UUID.randomUUID().toString))
+      )
       .recover { case e =>
         logger.error("Failed to retrieve data from backend", e)
         Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())

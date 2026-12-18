@@ -35,8 +35,15 @@ class FrontendAppConfig @Inject() (configuration: Configuration) {
   val loginUrl: String = configuration.get[String]("urls.login")
   val loginContinueUrl: String = configuration.get[String]("urls.loginContinue")
   val signOutUrl: String = configuration.get[String]("urls.signOut")
-  val makeClaimUrl: String = configuration.get[String]("urls.makeClaimUrl")
-  val viewClaimUrl: String = configuration.get[String]("urls.viewClaimUrl")
+
+  def makeClaimUrl(userType: String, vrn: String, uuid: String): String = {
+    s"${configuration.get[String]("urls.baseClaimUrl")}/$userType/$vrn/$uuid/make-claim-eu-vat-refund"
+  }
+
+  def viewClaimUrl(appId: Long): String = {
+    s"${configuration.get[String]("urls.baseClaimUrl")}/view/claim-summary/$appId"
+  }
+
   val updateClaimUrl: String = configuration.get[String]("urls.updateClaimUrl")
   val amendClaimUrl: String = configuration.get[String]("urls.amendClaimUrl")
   val updateAmendClaimUrl: String = configuration.get[String]("urls.updateAmendClaimUrl")
