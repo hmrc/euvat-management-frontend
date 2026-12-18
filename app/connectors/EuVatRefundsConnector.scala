@@ -22,6 +22,7 @@ import play.api.Logging
 import play.api.libs.json.Json
 import play.api.libs.ws.JsonBodyWritables.writeableOf_JsValue
 import models.responses.ProcessWaitTimes
+import models.responses.{ClientListDownloadStatusResponse, ProcessWaitTimes}
 import uk.gov.hmrc.http.client.HttpClientV2
 import uk.gov.hmrc.http.{HeaderCarrier, HttpReadsInstances, StringContextOps}
 import uk.gov.hmrc.play.bootstrap.config.ServicesConfig
@@ -47,4 +48,6 @@ class EuVatRefundsConnector @Inject() (config: ServicesConfig, http: HttpClientV
   def initiateClientDownload()(implicit hc: HeaderCarrier): Future[ProcessWaitTimes] =
     http.get(url"$euVatRefundsBaseUrl/agents/client-download").execute[ProcessWaitTimes]
 
+  def getClientListDownloadStatus()(implicit hc: HeaderCarrier): Future[ClientListDownloadStatusResponse] =
+    http.get(url"$euVatRefundsBaseUrl/client-list-status").execute[ClientListDownloadStatusResponse]
 }

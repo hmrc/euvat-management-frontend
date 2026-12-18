@@ -1,3 +1,5 @@
 # microservice specific routes
 
 GET         /:vrn/claim-eu-vat                        controllers.agents.ManageEuvatClaimController.onPageLoad(vrn: String)
+GET         /finding-client-list                      controllers.agents.FindingClientListController.onPageLoad()
+GET         /finding-client-list/start                controllers.agents.FindingClientListController.start()
