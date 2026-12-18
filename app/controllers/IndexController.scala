@@ -30,6 +30,12 @@ class IndexController @Inject() (
     with I18nSupport {
 
   def onPageLoad(): Action[AnyContent] = identify { implicit request =>
-    Redirect(routes.ManageEuvatClaimController.onPageLoad())
+    if (request.isAgent) {
+      Redirect(
+        controllers.agents.routes.ManageEuvatClaimController.onPageLoad(request.identifierValue)
+      ) // TODO - replace with Agent landing controller
+    } else {
+      Redirect(controllers.traders.routes.ManageEuvatClaimController.onPageLoad(request.identifierValue))
+    }
   }
 }

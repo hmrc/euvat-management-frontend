@@ -36,28 +36,24 @@ class DataRetrievalActionSpec extends SpecBase with MockitoSugar {
   "Data Retrieval Action" - {
 
     "when there is no data in the cache" - {
-
       "must set userAnswers to 'None' in the request" in {
-
         val sessionRepository = mock[SessionRepository]
         when(sessionRepository.get("id")) thenReturn Future(None)
         val action = new Harness(sessionRepository)
 
-        val result = action.callTransform(IdentifierRequest(FakeRequest(), "id")).futureValue
+        val result = action.callTransform(IdentifierRequest(FakeRequest(), "id", "IdKey", "999900108", false)).futureValue
 
         result.userAnswers must not be defined
       }
     }
 
     "when there is data in the cache" - {
-
       "must build a userAnswers object and add it to the request" in {
-
         val sessionRepository = mock[SessionRepository]
         when(sessionRepository.get("id")) thenReturn Future(Some(UserAnswers("id")))
         val action = new Harness(sessionRepository)
 
-        val result = action.callTransform(new IdentifierRequest(FakeRequest(), "id")).futureValue
+        val result = action.callTransform(IdentifierRequest(FakeRequest(), "id", "IdKey", "999900108", false)).futureValue
 
         result.userAnswers mustBe defined
       }

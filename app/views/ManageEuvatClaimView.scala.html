@@ -15,42 +15,138 @@
  *@
 
 @import uk.gov.hmrc.govukfrontend.views.html.components.*
+@import java.time.format.DateTimeFormatter
+@import models.responses.LatestApplication
+@import config.FrontendAppConfig
 
-@this(
-    layout: templates.Layout,
-    govukSummaryList : GovukSummaryList
-)
+@this(layout: templates.Layout, govukTable: GovukTable)
 
-@(makeClaimUrl: String)(implicit request: Request[_], messages: Messages)
+@(config: FrontendAppConfig, applications: List[LatestApplication])(implicit request: Request[_], messages: Messages)
+@dateFormatter = @{ DateTimeFormatter.ofPattern("MMM yyyy") }
+@countryName(countryCode: String) = @{
+    if (messages.lang.code == "cy") {
+        config.euCountriesInWelsh.get(countryCode).getOrElse("")
+    } else {
+        config.euCountriesInEng.get(countryCode).getOrElse("")
+    }
+}
+@displayStatus(application: LatestApplication) = @{
+    application.submissionStatus match {
+        case Some("S") => messages("manageEuvatClaim.status.s")
+        case _         =>
+            application.applicationStatus match {
+                case Some("D") => messages("manageEuvatClaim.status.d")
+                case Some("A") => messages("manageEuvatClaim.status.a")
+                case _         => ""
+            }
+    }
+}
+@displayAction(application: LatestApplication) = @{
+    application.submissionStatus match {
+        case Some("S") => ("View", "Amend")
+        case _         =>
+            application.applicationStatus match {
+                case Some("D") | Some("A") => ("View", "Delete")
+                case _                     => ("", "")
+            }
+    }
+}
+@actionLink(application: LatestApplication) = @{
+    application.submissionStatus match {
+        case Some("S") => (config.viewClaimUrl, config.amendClaimUrl)
+        case _         =>
+            application.applicationStatus match {
+                case Some("D") => (config.updateClaimUrl, config.deleteClaimUrl)
+                case Some("A") => (config.updateAmendClaimUrl, config.deleteClaimUrl)
+                case _         => ("", "")
+            }
+    }
+}
+@hasAmendInProgress(application: LatestApplication) = @{
+    applications.count(_.applicationNumber == application.applicationNumber) > 1 && applications.exists { other =>
+        other.applicationNumber == application.applicationNumber &&
+        other.applicationStatus.contains("A")
+    }
+}
 
-@layout(pageTitle = titleNoForm(messages("manageEuvatClaim.title")), useFullGrid = true) {
-
-    <h1 class="govuk-heading-l">@messages("manageEuvatClaim.heading")</h1>
-
-    <p class="govuk-body-l">@messages("manageEuvatClaim.p")</p>
+@layout(pageTitle = titleNoForm(messages("manageEuvatClaim.title")), useFullGrid = true, backLinkUrl = Some("#"), backLinkText = Some(messages("manageEuvatClaim.backLink"))) {
+    <div class ="govuk-grid-row">
+        <div class="govuk-grid-column-two-thirds">
+            <h1 class="govuk-heading-l">@messages("manageEuvatClaim.h1")</h1>
+            <p class="govuk-body-l">@messages("manageEuvatClaim.p1")</p>
+            <a href="@{config.makeClaimUrl}" class="govuk-button" draggable="false" role="button">
+                @messages("manageEuvatClaim.button")
+            </a>
+            @if(applications.nonEmpty) {
+                @if(applications.length > 1) {
+                    <h2 class="govuk-heading-m">@messages("manageEuvatClaim.h2", applications.size.toString)</h2>
+                } else {
+                    <h2 class="govuk-heading-m">@messages("manageEuvatClaim.h2.1", applications.size.toString)</h2>
+                }
+                <p class="govuk-body">@messages("manageEuvatClaim.p2")</p>
+            } else {
+                <p class="govuk-body">@messages("manageEuvatClaim.p3")</p>
+            }
+        </div>
+    </div>
 
     <div class ="govuk-grid-row">
-     <div class="govuk-grid-column-one-half">
-      <div class="govuk-summary-card">
-       <div class="govuk-summary-card__content">
-        <h2 class="govuk-heading-m">
-         <a href="@makeClaimUrl" class="govuk-link">@messages("manageEuvatClaim.grid1.heading")</a>
-        </h2>
-        <p class="govuk-body">@messages("manageEuvatClaim.grid1.p")</p>
-       </div>
-      </div>
-     </div>
-
-     <div class="govuk-grid-column-one-half">
-      <div class="govuk-summary-card">
-       <div class="govuk-summary-card__content">
-        <h2 class="govuk-heading-m">
-         <a href="" class="govuk-link">@messages("manageEuvatClaim.grid2.heading")</a>
-        </h2>
-        <p class="govuk-body">@messages("manageEuvatClaim.grid2.p")</p>
-       </div>
-      </div>
-     </div>
-
+        <div class="govuk-grid-column-full">
+            @if(applications.nonEmpty) {
+                @govukTable(Table(
+                    caption = Some(messages("manageEuvatClaim.caption")),
+                    captionClasses = "govuk-table__caption govuk-visually-hidden",
+                    firstCellIsHeader = false,
+                    head = Some(Seq(
+                        HeadCell(content = Text("Country")),
+                        HeadCell(content = Text("Refund period")),
+                        HeadCell(content = Text("Reference")),
+                        HeadCell(content = Text("Status")),
+                        HeadCell(content = Text("Actions"))
+                    )),
+                    rows = applications.map { application =>
+                        val actions = displayAction(application)
+                        Seq(
+                            TableRow(content = Text(countryName(application.refundingCountryCode))),
+                            TableRow(content = Text(application.periodStartDate.format(dateFormatter) + " to " + application.periodEndDate.format(dateFormatter))),
+                            TableRow(content = HtmlContent(if (displayStatus(application).toString != messages("manageEuvatClaim.status.d")) {
+                                application.applicationNumber.toString
+                            } else {
+                                messages("manageEuvatClaim.reference")
+                            }), classes = "app-wrap-text"),
+                            TableRow(content = HtmlContent(displayStatus(application).toString match {
+                                case status if Set(messages("manageEuvatClaim.status.a"), messages("manageEuvatClaim.status.d")).contains(status) =>
+                                    s"""<strong class="govuk-tag govuk-tag--blue">$status</strong>"""
+                                case status => status
+                            })),
+                            TableRow(content = HtmlContent(
+                                s"""<ul class="govuk-summary-list__actions-list">
+                                    <li class="govuk-summary-list__actions-list-item">
+                                        <a class="govuk-link" href="${actionLink(application)._1}">${actions._1}
+                                            <span class="govuk-visually-hidden">
+                                                ${displayStatus(application).toString} claim for ${countryName(application.refundingCountryCode)},
+                                                    ${application.periodStartDate.format(dateFormatter)} to ${application.periodEndDate.format(dateFormatter)}
+                                            </span>
+                                        </a>
+                                    </li>
+                                    ${ if (application.submissionStatus.contains("S") && hasAmendInProgress(application)) { ""
+                                    } else {
+                                        s"""<li class="govuk-summary-list__actions-list-item">
+                                            <a class="govuk-link" href="${actionLink(application)._2}">${actions._2}
+                                                <span class="govuk-visually-hidden">
+                                                    ${displayStatus(application).toString} claim for ${countryName(application.refundingCountryCode)},
+                                                        ${application.periodStartDate.format(dateFormatter)} to ${application.periodEndDate.format(dateFormatter)}
+                                                </span>
+                                            </a>
+                                        </li>"""
+                                    }}
+                                </ul>"""
+                            ))
+                        )
+                    }
+                ))
+            }
+        </div>
     </div>
+
 }

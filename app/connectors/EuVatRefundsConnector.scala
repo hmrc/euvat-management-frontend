@@ -16,6 +16,11 @@
 
 package connectors
 
+import models.requests.LatestApplicationRequest
+import models.responses.LatestApplicationResponse
+import play.api.Logging
+import play.api.libs.json.Json
+import play.api.libs.ws.JsonBodyWritables.writeableOf_JsValue
 import models.responses.ProcessWaitTimes
 import uk.gov.hmrc.http.client.HttpClientV2
 import uk.gov.hmrc.http.{HeaderCarrier, HttpReadsInstances, StringContextOps}
@@ -25,11 +30,21 @@ import javax.inject.{Inject, Singleton}
 import scala.concurrent.{ExecutionContext, Future}
 
 @Singleton
-class EuVatRefundsConnector @Inject() (config: ServicesConfig, http: HttpClientV2)(implicit ec: ExecutionContext)
-    extends HttpReadsInstances {
+class EuVatRefundsConnector @Inject() (config: ServicesConfig, http: HttpClientV2)(implicit
+  ec: ExecutionContext
+) extends HttpReadsInstances
+    with Logging {
 
-  private val baseUrl = config.baseUrl("euvat-refunds") + "/euvat-refunds"
+  private val euVatRefundsBaseUrl: String = config.baseUrl("euvat-refunds") + "/euvat-refunds"
+
+  def getLatestApplications(request: LatestApplicationRequest)(implicit hc: HeaderCarrier): Future[LatestApplicationResponse] = {
+    http
+      .post(url"$euVatRefundsBaseUrl/get-latest-application")
+      .withBody(Json.toJson(request))
+      .execute[LatestApplicationResponse]
+  }
 
   def initiateClientDownload()(implicit hc: HeaderCarrier): Future[ProcessWaitTimes] =
-    http.get(url"$baseUrl/agents/client-download").execute[ProcessWaitTimes]
+    http.get(url"$euVatRefundsBaseUrl/agents/client-download").execute[ProcessWaitTimes]
+
 }

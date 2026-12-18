@@ -14,14 +14,24 @@
  * limitations under the License.
  */
 
-package navigation
+package models.requests
 
-import play.api.mvc.Call
-import pages.*
-import models.{Mode, UserAnswers}
+import play.api.libs.json.{Json, OFormat}
 
-class FakeNavigator(desiredRoute: Call) extends Navigator {
+import java.time.LocalDateTime
 
-  override def nextPage(page: Page, mode: Mode, userAnswers: UserAnswers): Call =
-    desiredRoute
+case class LatestApplicationRequest(
+  applicantVatRegNumber: String,
+  refundingCountry: Option[String],
+  startDate: Option[LocalDateTime] = None,
+  endDate: Option[LocalDateTime] = None,
+  representativeId: Option[String] = None,
+  maxNumber: Int = 10000,
+  orderBy: Option[Int] = Some(0),
+  sortOrder: Option[String] = Some("ASC"),
+  startAt: Option[Int] = Some(0)
+)
+
+object LatestApplicationRequest {
+  implicit val format: OFormat[LatestApplicationRequest] = Json.format[LatestApplicationRequest]
 }
