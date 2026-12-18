@@ -37,8 +37,8 @@ class EuVatRefundsService @Inject() (
   connector: EuVatRefundsConnector,
   config: FrontendAppConfig,
   actorSystem: ActorSystem
-)(implicit ec: ExecutionContext)
-    extends Logging:
+                                    )(implicit ec: ExecutionContext)
+  extends Logging:
 
   def getLatestApplications(latestApplicationRequest: LatestApplicationRequest)(implicit hc: HeaderCarrier): Future[LatestApplicationResponse] =
     connector.getLatestApplications(latestApplicationRequest)
@@ -53,13 +53,17 @@ class EuVatRefundsService @Inject() (
     getClientListDownloadStatus().flatMap { response =>
       response.status match {
         case InitiateDownload =>
+          logger.info("Client list download status is 'initiateDownload'. Initiating client download.")
           initiateClientDownload().flatMap(pollClientList)
 
         case InProgress =>
+          logger.info("Client list download status is 'inProgress'. Polling client list.")
+
           val waitTimes = ProcessWaitTimes(config.browserInvocationInterval, config.businessServiceIntervals)
           pollClientList(waitTimes)
 
         case ClientListStatus.Succeeded => Future.successful(Succeeded)
+
         case ClientListStatus.Failed    => Future.successful(Failed)
       }
     }

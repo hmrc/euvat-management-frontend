@@ -49,5 +49,5 @@ class EuVatRefundsConnector @Inject() (config: ServicesConfig, http: HttpClientV
     http.get(url"$euVatRefundsBaseUrl/agents/client-download").execute[ProcessWaitTimes]
 
   def getClientListDownloadStatus()(implicit hc: HeaderCarrier): Future[ClientListDownloadStatusResponse] =
-    http.get(url"$baseUrl/client-list-status").execute[ClientListDownloadStatusResponse]
+    http.get(url"$euVatRefundsBaseUrl/client-list-status").execute[ClientListDownloadStatusResponse]
 }

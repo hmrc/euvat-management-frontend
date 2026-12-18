@@ -14,9 +14,10 @@
  * limitations under the License.
  */
 
-package controllers
+package controllers.agents
 
-import controllers.actions.{AgentAction, IdentifierAction}
+import controllers.actions.IdentifierAction
+import controllers.routes
 import models.ClientListDownloadResult
 import play.api.Logging
 import play.api.i18n.I18nSupport
@@ -28,10 +29,9 @@ import views.html.RetrievingClientView
 import javax.inject.Inject
 import scala.concurrent.ExecutionContext
 
-class RetrievingClientController @Inject() (
+class FindingClientListController @Inject()(
   val controllerComponents: MessagesControllerComponents,
   identify: IdentifierAction,
-  isAgent: AgentAction,
   service: EuVatRefundsService,
   view: RetrievingClientView
 )(implicit ec: ExecutionContext)
@@ -40,19 +40,19 @@ class RetrievingClientController @Inject() (
     with Logging:
 
   def onPageLoad(): Action[AnyContent] =
-    (identify andThen isAgent) { implicit request =>
+    identify { implicit request =>
       Ok(view()).withHeaders(
-        "Refresh" -> s"0; url=${routes.RetrievingClientController.start().url}"
+        "Refresh" -> s"0; url=${controllers.agents.routes.FindingClientListController.start().url}"
       )
     }
 
   def start(): Action[AnyContent] =
-    (identify andThen isAgent).async { implicit request =>
+    identify.async { implicit request =>
       service
         .checkClientListDownload()
         .map {
           case ClientListDownloadResult.Succeeded =>
-            Redirect(routes.ManageEuvatClaimController.onPageLoad())
+            Redirect(controllers.agents.routes.ManageEuvatClaimController.onPageLoad(request.identifierValue))
 
           case ClientListDownloadResult.Failed =>
             Redirect(routes.JourneyRecoveryController.onPageLoad())

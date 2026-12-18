@@ -18,7 +18,3 @@ GET         /account/signed-out                             controllers.auth.Sig
 
 GET         /unauthorised                                   controllers.UnauthorisedController.onPageLoad()
 
-GET         /claim-eu-vat-refund                        controllers.ManageEuvatClaimController.onPageLoad()
-
-GET        /retrievingClient                            controllers.RetrievingClientController.onPageLoad()
-GET        /retrievingClient/start                      controllers.RetrievingClientController.start()

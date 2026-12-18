@@ -14,34 +14,39 @@
  * limitations under the License.
  */
 
-package controllers
+package controllers.agents
 
 import base.SpecBase
 import models.ClientListDownloadResult
 import org.mockito.ArgumentMatchers.any
 import org.mockito.Mockito.when
 import org.scalatestplus.mockito.MockitoSugar
-import play.api.inject.bind
 import play.api.test.FakeRequest
 import play.api.test.Helpers.*
-import services.EuVatRefundsService
 import uk.gov.hmrc.http.HeaderCarrier
 import views.html.RetrievingClientView
 
 import scala.concurrent.Future
 
-class RetrievingClientControllerSpec extends SpecBase with MockitoSugar {
+class FindingClientListControllerSpec extends SpecBase with MockitoSugar {
 
-  "RetrievingClientController" - {
+  private val findingClientListUrl = "/manage-eu-vat/agent/finding-client-list"
+  private val startUrl = "/manage-eu-vat/agent/finding-client-list/start"
+  private val journeyRecovery = "/manage-eu-vat/there-is-a-problem"
+  private val identifierValue = "999900108"
+
+  "FindingClientListController" - {
 
     "must return OK and display the loading page" in {
       val application = applicationBuilder(userAnswers = Some(emptyUserAnswers)).build()
 
       running(application) {
-        val request = FakeRequest(GET, routes.RetrievingClientController.onPageLoad().url)
+        val request = FakeRequest(GET, findingClientListUrl)
         val result = route(application, request).value
-
         val view = application.injector.instanceOf[RetrievingClientView]
+
+        println(s"Finding URL: $findingClientListUrl")
+        println(s"Start URL: $startUrl")
 
         status(result) mustEqual OK
         contentAsString(result) mustEqual view()(request, messages(application)).toString
@@ -52,7 +57,7 @@ class RetrievingClientControllerSpec extends SpecBase with MockitoSugar {
       val application = applicationBuilder(userAnswers = Some(emptyUserAnswers)).build()
 
       running(application) {
-        val request = FakeRequest(GET, routes.RetrievingClientController.onPageLoad().url)
+        val request = FakeRequest(GET, findingClientListUrl)
         val result = route(application, request).value
 
         status(result) mustEqual OK
@@ -66,108 +71,93 @@ class RetrievingClientControllerSpec extends SpecBase with MockitoSugar {
       val application = applicationBuilder(userAnswers = Some(emptyUserAnswers)).build()
 
       running(application) {
-        val request = FakeRequest(GET, routes.RetrievingClientController.onPageLoad().url)
+        val request = FakeRequest(GET, findingClientListUrl)
         val result = route(application, request).value
 
         status(result) mustEqual OK
-        header("Refresh", result) mustEqual Some(
-          s"0; url=${routes.RetrievingClientController.start().url}"
-        )
+        header("Refresh", result) mustEqual Some(s"0; url=$startUrl")
       }
     }
 
     "must redirect to Manage EU VAT Claim when download succeeds" in {
-      val mockService = mock[EuVatRefundsService]
-
-      when(mockService.checkClientListDownload()(any[HeaderCarrier]))
+      when(mockEuVatRefundsService.checkClientListDownload()(any[HeaderCarrier]))
         .thenReturn(Future.successful(ClientListDownloadResult.Succeeded))
 
       val application = applicationBuilder(userAnswers = Some(emptyUserAnswers))
-        .overrides(bind[EuVatRefundsService].toInstance(mockService))
         .build()
 
       running(application) {
-        val request = FakeRequest(GET, routes.RetrievingClientController.start().url)
+        val request = FakeRequest(GET, startUrl)
         val result = route(application, request).value
 
         status(result) mustEqual SEE_OTHER
-        redirectLocation(result) mustEqual Some(routes.ManageEuvatClaimController.onPageLoad().url)
+        redirectLocation(result) mustEqual Some(
+          controllers.agents.routes.ManageEuvatClaimController.onPageLoad(identifierValue).url
+        )
       }
     }
 
-    "must redirect to the failed page when download fails" in {
-      val mockService = mock[EuVatRefundsService]
-
-      when(mockService.checkClientListDownload()(any[HeaderCarrier]))
+    "must redirect to journey recovery when download fails" in {
+      when(mockEuVatRefundsService.checkClientListDownload()(any[HeaderCarrier]))
         .thenReturn(Future.successful(ClientListDownloadResult.Failed))
 
       val application = applicationBuilder(userAnswers = Some(emptyUserAnswers))
-        .overrides(bind[EuVatRefundsService].toInstance(mockService))
         .build()
 
       running(application) {
-        val request = FakeRequest(GET, routes.RetrievingClientController.start().url)
+        val request = FakeRequest(GET, startUrl)
         val result = route(application, request).value
 
         status(result) mustEqual SEE_OTHER
-        redirectLocation(result) mustEqual Some(routes.JourneyRecoveryController.onPageLoad().url)
+        redirectLocation(result) mustEqual Some(journeyRecovery)
       }
     }
 
-    "must redirect to the pending page when download remains in progress" in {
-      val mockService = mock[EuVatRefundsService]
-
-      when(mockService.checkClientListDownload()(any[HeaderCarrier]))
+    "must redirect to journey recovery when download is pending" in {
+      when(mockEuVatRefundsService.checkClientListDownload()(any[HeaderCarrier]))
         .thenReturn(Future.successful(ClientListDownloadResult.Pending))
 
       val application = applicationBuilder(userAnswers = Some(emptyUserAnswers))
-        .overrides(bind[EuVatRefundsService].toInstance(mockService))
         .build()
 
       running(application) {
-        val request = FakeRequest(GET, routes.RetrievingClientController.start().url)
+        val request = FakeRequest(GET, startUrl)
         val result = route(application, request).value
 
         status(result) mustEqual SEE_OTHER
-        redirectLocation(result) mustEqual Some(routes.JourneyRecoveryController.onPageLoad().url)
+        redirectLocation(result) mustEqual Some(journeyRecovery)
       }
     }
 
-    "must redirect to system error when the service returns SystemError" in {
-      val mockService = mock[EuVatRefundsService]
-
-      when(mockService.checkClientListDownload()(any[HeaderCarrier]))
+    "must redirect to journey recovery when service returns SystemError" in {
+      when(mockEuVatRefundsService.checkClientListDownload()(any[HeaderCarrier]))
         .thenReturn(Future.successful(ClientListDownloadResult.SystemError))
 
       val application = applicationBuilder(userAnswers = Some(emptyUserAnswers))
-        .overrides(bind[EuVatRefundsService].toInstance(mockService))
         .build()
 
       running(application) {
-        val request = FakeRequest(GET, routes.RetrievingClientController.start().url)
+        val request = FakeRequest(GET, startUrl)
         val result = route(application, request).value
 
         status(result) mustEqual SEE_OTHER
-        redirectLocation(result) mustEqual Some(routes.JourneyRecoveryController.onPageLoad().url)
+        redirectLocation(result) mustEqual Some(journeyRecovery)
       }
     }
 
-    "must redirect to system error when the service fails" in {
-      val mockService = mock[EuVatRefundsService]
-
-      when(mockService.checkClientListDownload()(any[HeaderCarrier]))
+    "must redirect to journey recovery when service throws an exception" in {
+      when(mockEuVatRefundsService.checkClientListDownload()(any[HeaderCarrier]))
         .thenReturn(Future.failed(new RuntimeException("Backend unavailable")))
 
       val application = applicationBuilder(userAnswers = Some(emptyUserAnswers))
-        .overrides(bind[EuVatRefundsService].toInstance(mockService))
         .build()
 
       running(application) {
-        val request = FakeRequest(GET, routes.RetrievingClientController.start().url)
+        val request = FakeRequest(GET, startUrl)
         val result = route(application, request).value
 
         status(result) mustEqual SEE_OTHER
-        redirectLocation(result) mustEqual Some(routes.JourneyRecoveryController.onPageLoad().url)
+        redirectLocation(result) mustEqual Some(journeyRecovery)
       }
     }
   }
