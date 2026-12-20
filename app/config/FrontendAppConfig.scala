@@ -36,6 +36,7 @@ class FrontendAppConfig @Inject() (configuration: Configuration) {
   val loginContinueUrl: String = configuration.get[String]("urls.loginContinue")
   val signOutUrl: String = configuration.get[String]("urls.signOut")
   val makeClaimUrl: String = configuration.get[String]("urls.makeClaimUrl")
+  val onlineServicesHelpdeskUrl: String = configuration.get[String]("urls.onlineServicesHelpdeskUrl")
   val viewClaimUrl: String = configuration.get[String]("urls.viewClaimUrl")
   val updateClaimUrl: String = configuration.get[String]("urls.updateClaimUrl")
   val amendClaimUrl: String = configuration.get[String]("urls.amendClaimUrl")
@@ -61,4 +62,6 @@ class FrontendAppConfig @Inject() (configuration: Configuration) {
 
   val browserInvocationInterval: Int = configuration.get[Int]("clientListDownload.browserInvocationInterval")
   val businessServiceIntervals: List[Int] = configuration.get[Seq[Int]]("clientListDownload.businessServiceIntervals").toList
+  val browserPollingIntervalSeconds: Int = configuration.get[Int]("clientListDownload.browserPollingIntervalSeconds")
+  val browserPollingMaxAttempts: Int = configuration.get[Int]("clientListDownload.browserPollingMaxAttempts")
 }

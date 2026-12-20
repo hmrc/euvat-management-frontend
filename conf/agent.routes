@@ -3,3 +3,5 @@
 GET         /:vrn/claim-eu-vat                        controllers.agents.ManageEuvatClaimController.onPageLoad(vrn: String)
 GET         /finding-client-list                      controllers.agents.FindingClientListController.onPageLoad()
 GET         /finding-client-list/start                controllers.agents.FindingClientListController.start()
+GET         /finding-client-list/poll                 controllers.agents.FindingClientListController.poll(attempt: Int)
+GET         /client-list-not-found                    controllers.agents.ClientListNotFoundController.onPageLoad()

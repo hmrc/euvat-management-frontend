@@ -46,23 +46,31 @@ class ClientListDownloadStatusResponseSpec extends SpecBase {
     }
 
     "must reject an unknown status" in {
-      Json.parse("""{"status":"99"}""")
-        .validate[ClientListDownloadStatusResponse].isError mustBe true
+      Json
+        .parse("""{"status":"99"}""")
+        .validate[ClientListDownloadStatusResponse]
+        .isError mustBe true
     }
 
     "must reject a missing status" in {
-      Json.parse("""{}""")
-        .validate[ClientListDownloadStatusResponse].isError mustBe true
+      Json
+        .parse("""{}""")
+        .validate[ClientListDownloadStatusResponse]
+        .isError mustBe true
     }
 
     "must reject a numeric status" in {
-      Json.parse("""{"status":1}""")
-        .validate[ClientListDownloadStatusResponse].isError mustBe true
+      Json
+        .parse("""{"status":1}""")
+        .validate[ClientListDownloadStatusResponse]
+        .isError mustBe true
     }
 
     "must reject a null status" in {
-      Json.parse("""{"status":null}""")
-        .validate[ClientListDownloadStatusResponse].isError mustBe true
+      Json
+        .parse("""{"status":null}""")
+        .validate[ClientListDownloadStatusResponse]
+        .isError mustBe true
     }
 
     "must support JSON round-trip serialization" in {

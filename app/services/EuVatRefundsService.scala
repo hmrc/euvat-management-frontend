@@ -19,7 +19,7 @@ package services
 import config.FrontendAppConfig
 import connectors.EuVatRefundsConnector
 import models.{ClientListDownloadResult, ClientListStatus}
-import models.responses.{ClientListDownloadStatusResponse, ProcessWaitTimes, LatestApplicationResponse}
+import models.responses.{ClientListDownloadStatusResponse, LatestApplicationResponse, ProcessWaitTimes}
 import models.requests.LatestApplicationRequest
 import org.apache.pekko.actor.ActorSystem
 import org.apache.pekko.pattern.after
@@ -37,8 +37,8 @@ class EuVatRefundsService @Inject() (
   connector: EuVatRefundsConnector,
   config: FrontendAppConfig,
   actorSystem: ActorSystem
-                                    )(implicit ec: ExecutionContext)
-  extends Logging:
+)(implicit ec: ExecutionContext)
+    extends Logging:
 
   def getLatestApplications(latestApplicationRequest: LatestApplicationRequest)(implicit hc: HeaderCarrier): Future[LatestApplicationResponse] =
     connector.getLatestApplications(latestApplicationRequest)
@@ -64,7 +64,7 @@ class EuVatRefundsService @Inject() (
 
         case ClientListStatus.Succeeded => Future.successful(Succeeded)
 
-        case ClientListStatus.Failed    => Future.successful(Failed)
+        case ClientListStatus.Failed => Future.successful(Failed)
       }
     }
 
