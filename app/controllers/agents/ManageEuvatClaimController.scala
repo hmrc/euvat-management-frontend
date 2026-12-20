@@ -47,11 +47,13 @@ class ManageEuvatClaimController @Inject() (
     with Logging {
 
   def onPageLoad(clientVrn: String): Action[AnyContent] = (identify andThen getData).async { implicit request =>
+    println(s"*************** Agent clientVrn: $clientVrn")
+
     service
       .getLatestApplications(buildAppRequest(clientVrn))
       .map(latestResp =>
         val userType = if (request.isAgent) "agent" else "trader"
-        Ok(view(appConfig, latestResp.applications, userType, clientVrn, UUID.randomUUID().toString))
+        Ok(view(appConfig, latestResp.applications, userType, clientVrn))
       )
       .recover { case e =>
         logger.error("Failed to retrieve data from backend", e)

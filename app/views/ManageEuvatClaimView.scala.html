@@ -21,7 +21,7 @@
 
 @this(layout: templates.Layout, govukTable: GovukTable)
 
-@(config: FrontendAppConfig, applications: List[LatestApplication], userType: String, vrn: String, uuid: String)(implicit request: Request[_], messages: Messages)
+@(config: FrontendAppConfig, applications: List[LatestApplication], userType: String, vrn: String)(implicit request: Request[_], messages: Messages)
 @dateFormatter = @{ DateTimeFormatter.ofPattern("MMM yyyy") }
 @countryName(countryCode: String) = @{
     if (messages.lang.code == "cy") {
@@ -53,11 +53,11 @@
 }
 @actionLink(application: LatestApplication) = @{
     application.submissionStatus match {
-        case Some("S") => (config.viewClaimUrl(application.applicationId), config.amendClaimUrl)
+        case Some("S") => (config.viewClaimUrl(userType, vrn, application.applicationId), config.amendClaimUrl(userType, vrn, application.applicationId))
         case _         =>
             application.applicationStatus match {
-                case Some("D") => (config.updateClaimUrl, config.deleteClaimUrl)
-                case Some("A") => (config.updateAmendClaimUrl, config.deleteClaimUrl)
+                case Some("D") => (config.editClaimUrl(userType, vrn, application.applicationId), config.deleteClaimUrl(userType, vrn, application.applicationId))
+                case Some("A") => (config.editAmendClaimUrl(userType, vrn, application.applicationId), config.deleteClaimUrl(userType, vrn, application.applicationId))
                 case _         => ("", "")
             }
     }
@@ -74,7 +74,7 @@
         <div class="govuk-grid-column-two-thirds">
             <h1 class="govuk-heading-l">@messages("manageEuvatClaim.h1")</h1>
             <p class="govuk-body-l">@messages("manageEuvatClaim.p1")</p>
-            <a href="@{config.makeClaimUrl(userType, vrn, uuid)}" class="govuk-button" draggable="false" role="button">
+            <a href="@{config.makeClaimUrl(userType, vrn)}" class="govuk-button" draggable="false" role="button">
                 @messages("manageEuvatClaim.button")
             </a>
             @if(applications.nonEmpty) {

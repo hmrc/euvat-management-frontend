@@ -36,18 +36,24 @@ class FrontendAppConfig @Inject() (configuration: Configuration) {
   val loginContinueUrl: String = configuration.get[String]("urls.loginContinue")
   val signOutUrl: String = configuration.get[String]("urls.signOut")
 
-  def makeClaimUrl(userType: String, vrn: String, uuid: String): String = {
-    s"${configuration.get[String]("urls.baseClaimUrl")}/$userType/$vrn/$uuid/make-claim-eu-vat-refund"
+  def makeClaimUrl(userType: String, vrn: String): String = { // appId for new claim is -1
+    s"${configuration.get[String]("urls.baseClaimUrl")}/$userType/$vrn/-1/make-claim"
   }
-
-  def viewClaimUrl(appId: Long): String = {
-    s"${configuration.get[String]("urls.baseClaimUrl")}/view/claim-summary/$appId"
+  def viewClaimUrl(userType: String, vrn: String, appId: Long): String = {
+    s"${configuration.get[String]("urls.baseClaimUrl")}/$userType/$vrn/$appId/view/claim"
   }
-
-  val updateClaimUrl: String = configuration.get[String]("urls.updateClaimUrl")
-  val amendClaimUrl: String = configuration.get[String]("urls.amendClaimUrl")
-  val updateAmendClaimUrl: String = configuration.get[String]("urls.updateAmendClaimUrl")
-  val deleteClaimUrl: String = configuration.get[String]("urls.deleteClaimUrl")
+  def deleteClaimUrl(userType: String, vrn: String, appId: Long): String = {
+    s"${configuration.get[String]("urls.baseClaimUrl")}/$userType/$vrn/$appId/delete/claim"
+  }
+  def editClaimUrl(userType: String, vrn: String, appId: Long): String = {
+    s"${configuration.get[String]("urls.baseClaimUrl")}/$userType/$vrn/$appId/edit/claim"
+  }
+  def amendClaimUrl(userType: String, vrn: String, appId: Long): String = {
+    s"${configuration.get[String]("urls.baseClaimUrl")}/$userType/$vrn/$appId/amend/submitted-claim"
+  }
+  def editAmendClaimUrl(userType: String, vrn: String, appId: Long): String = {
+    s"${configuration.get[String]("urls.baseClaimUrl")}/$userType/$vrn/$appId/amend/claim-answers"
+  }
 
   val euCountriesInEng: Map[String, String] = configuration.get[Map[String, String]]("eu.member-states")
   val euCountriesInWelsh: Map[String, String] = configuration.get[Map[String, String]]("eu.member-states-cy")
