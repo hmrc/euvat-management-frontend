@@ -30,15 +30,15 @@ import javax.inject.Inject
 import scala.concurrent.ExecutionContext
 import scala.util.control.NonFatal
 
-class FindingClientListController @Inject()(
-                                             val controllerComponents: MessagesControllerComponents,
-                                             identify: IdentifierAction,
-                                             service: EuVatRefundsService,
-                                             pollingService: ClientListPollingService,
-                                             appConfig: FrontendAppConfig,
-                                             view: RetrievingClientView
-                                           )(implicit ec: ExecutionContext)
-  extends FrontendBaseController
+class FindingClientListController @Inject() (
+  val controllerComponents: MessagesControllerComponents,
+  identify: IdentifierAction,
+  service: EuVatRefundsService,
+  pollingService: ClientListPollingService,
+  appConfig: FrontendAppConfig,
+  view: RetrievingClientView
+)(implicit ec: ExecutionContext)
+    extends FrontendBaseController
     with I18nSupport
     with Logging:
 

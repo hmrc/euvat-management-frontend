@@ -25,11 +25,11 @@ import views.html.ClientListNotFoundView
 import javax.inject.Inject
 
 class ClientListNotFoundController @Inject() (
-                                               val controllerComponents: MessagesControllerComponents,
-                                               identify: IdentifierAction,
-                                               view: ClientListNotFoundView
-                                             ) extends FrontendBaseController
-  with I18nSupport {
+  val controllerComponents: MessagesControllerComponents,
+  identify: IdentifierAction,
+  view: ClientListNotFoundView
+) extends FrontendBaseController
+    with I18nSupport {
 
   def onPageLoad(): Action[AnyContent] = identify { implicit request =>
     Ok(view())

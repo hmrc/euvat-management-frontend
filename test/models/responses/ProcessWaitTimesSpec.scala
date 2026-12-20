@@ -23,7 +23,7 @@ class ProcessWaitTimesSpec extends SpecBase {
 
   private val waitTimes = ProcessWaitTimes(
     browserInvocationInterval = 1000,
-    businessServiceIntervals = List(1000, 5000)
+    businessServiceIntervals  = List(1000, 5000)
   )
 
   "ProcessWaitTimes" - {
@@ -39,7 +39,7 @@ class ProcessWaitTimesSpec extends SpecBase {
     "must write valid JSON" in {
       val expectedJson = Json.obj(
         "browserInvocationInterval" -> 1000,
-        "businessServiceIntervals" -> List(1000, 5000)
+        "businessServiceIntervals"  -> List(1000, 5000)
       )
 
       Json.toJson(waitTimes) mustEqual expectedJson
