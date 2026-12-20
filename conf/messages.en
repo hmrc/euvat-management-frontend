@@ -64,3 +64,9 @@ retrievingClient.title = Finding your client list
 retrievingClient.heading = Finding your client list
 retrievingClient.paragraph = Wait a few moments while we find your clients.
 retrievingClient.warning = Do not refresh this page or use your browser’s back button.
+
+clientListNotFound.title = Client list not found
+clientListNotFound.heading = Client list not found
+clientListNotFound.paragraph1 = There might be a problem with the service.
+clientListNotFound.paragraph2 = Try again. If the problem continues, contact the
+clientListNotFound.link = HMRC Online Services Helpdesk (opens in new tab)

@@ -18,13 +18,15 @@ package controllers.agents
 
 import base.SpecBase
 import models.ClientListDownloadResult
-import org.mockito.ArgumentMatchers.any
+import services.{ClientListPollingResult, ClientListPollingService, MaximumRetriesExceededException}
+import org.mockito.ArgumentMatchers.{any, eq as eqTo}
 import org.mockito.Mockito.when
 import org.scalatestplus.mockito.MockitoSugar
+import play.api.inject.bind
 import play.api.test.FakeRequest
 import play.api.test.Helpers.*
 import uk.gov.hmrc.http.HeaderCarrier
-import views.html.RetrievingClientView
+import views.html.{ClientListNotFoundView, RetrievingClientView}
 
 import scala.concurrent.Future
 
@@ -32,7 +34,8 @@ class FindingClientListControllerSpec extends SpecBase with MockitoSugar {
 
   private val findingClientListUrl = "/manage-eu-vat/agent/finding-client-list"
   private val startUrl = "/manage-eu-vat/agent/finding-client-list/start"
-  private val journeyRecovery = "/manage-eu-vat/there-is-a-problem"
+  private val clientListNotFound = "/manage-eu-vat/agent/client-list-not-found"
+  private def pollUrl(attempt: Int): String = s"/manage-eu-vat/agent/finding-client-list/poll?attempt=$attempt"
   private val identifierValue = "999900108"
 
   "FindingClientListController" - {
@@ -44,9 +47,6 @@ class FindingClientListControllerSpec extends SpecBase with MockitoSugar {
         val request = FakeRequest(GET, findingClientListUrl)
         val result = route(application, request).value
         val view = application.injector.instanceOf[RetrievingClientView]
-
-        println(s"Finding URL: $findingClientListUrl")
-        println(s"Start URL: $startUrl")
 
         status(result) mustEqual OK
         contentAsString(result) mustEqual view()(request, messages(application)).toString
@@ -97,7 +97,7 @@ class FindingClientListControllerSpec extends SpecBase with MockitoSugar {
       }
     }
 
-    "must redirect to journey recovery when download fails" in {
+    "must redirect to Client list not found when download fails" in {
       when(mockEuVatRefundsService.checkClientListDownload()(any[HeaderCarrier]))
         .thenReturn(Future.successful(ClientListDownloadResult.Failed))
 
@@ -109,11 +109,11 @@ class FindingClientListControllerSpec extends SpecBase with MockitoSugar {
         val result = route(application, request).value
 
         status(result) mustEqual SEE_OTHER
-        redirectLocation(result) mustEqual Some(journeyRecovery)
+        redirectLocation(result) mustEqual Some(clientListNotFound)
       }
     }
 
-    "must redirect to journey recovery when download is pending" in {
+    "must show the waiting page and start browser polling when download is pending" in {
       when(mockEuVatRefundsService.checkClientListDownload()(any[HeaderCarrier]))
         .thenReturn(Future.successful(ClientListDownloadResult.Pending))
 
@@ -124,12 +124,12 @@ class FindingClientListControllerSpec extends SpecBase with MockitoSugar {
         val request = FakeRequest(GET, startUrl)
         val result = route(application, request).value
 
-        status(result) mustEqual SEE_OTHER
-        redirectLocation(result) mustEqual Some(journeyRecovery)
+        status(result) mustEqual OK
+        header("Refresh", result) mustEqual Some(s"15; url=${pollUrl(1)}")
       }
     }
 
-    "must redirect to journey recovery when service returns SystemError" in {
+    "must redirect to Client list not found when service returns SystemError" in {
       when(mockEuVatRefundsService.checkClientListDownload()(any[HeaderCarrier]))
         .thenReturn(Future.successful(ClientListDownloadResult.SystemError))
 
@@ -141,11 +141,11 @@ class FindingClientListControllerSpec extends SpecBase with MockitoSugar {
         val result = route(application, request).value
 
         status(result) mustEqual SEE_OTHER
-        redirectLocation(result) mustEqual Some(journeyRecovery)
+        redirectLocation(result) mustEqual Some(clientListNotFound)
       }
     }
 
-    "must redirect to journey recovery when service throws an exception" in {
+    "must redirect to Client list not found when service throws an exception" in {
       when(mockEuVatRefundsService.checkClientListDownload()(any[HeaderCarrier]))
         .thenReturn(Future.failed(new RuntimeException("Backend unavailable")))
 
@@ -157,7 +157,71 @@ class FindingClientListControllerSpec extends SpecBase with MockitoSugar {
         val result = route(application, request).value
 
         status(result) mustEqual SEE_OTHER
-        redirectLocation(result) mustEqual Some(journeyRecovery)
+        redirectLocation(result) mustEqual Some(clientListNotFound)
+      }
+    }
+
+    "poll" - {
+
+      def applicationWith(attempt: Int, result: Future[ClientListPollingResult]) = {
+        val mockPollingService = mock[ClientListPollingService]
+        when(mockPollingService.checkStatus(eqTo(attempt))(any[HeaderCarrier])).thenReturn(result)
+
+        applicationBuilder(userAnswers = Some(emptyUserAnswers))
+          .overrides(bind[ClientListPollingService].toInstance(mockPollingService))
+          .build()
+      }
+
+      "must show the waiting page again and schedule the next check while in progress" in {
+        val application = applicationWith(1, Future.successful(ClientListPollingResult.CheckAgain(2)))
+
+        running(application) {
+          val result = route(application, FakeRequest(GET, pollUrl(1))).value
+
+          status(result) mustEqual OK
+          contentAsString(result) must include("Finding your client list")
+          header("Refresh", result) mustEqual Some(s"15; url=${pollUrl(2)}")
+        }
+      }
+
+      "must redirect to Manage EU VAT Claim when the download succeeds" in {
+        val application = applicationWith(3, Future.successful(ClientListPollingResult.Succeeded))
+
+        running(application) {
+          val result = route(application, FakeRequest(GET, pollUrl(3))).value
+
+          status(result) mustEqual SEE_OTHER
+          redirectLocation(result) mustEqual Some(
+            controllers.agents.routes.ManageEuvatClaimController.onPageLoad(identifierValue).url
+          )
+        }
+      }
+
+      "must redirect to Client list not found when polling raises an exception" in {
+        val application = applicationWith(8, Future.failed(new MaximumRetriesExceededException))
+
+        running(application) {
+          val result = route(application, FakeRequest(GET, pollUrl(8))).value
+
+          status(result) mustEqual SEE_OTHER
+          redirectLocation(result) mustEqual Some(clientListNotFound)
+        }
+      }
+    }
+
+    "Client list not found page must show the helpdesk link and no back link" in {
+      val application = applicationBuilder(userAnswers = Some(emptyUserAnswers)).build()
+
+      running(application) {
+        val request = FakeRequest(GET, clientListNotFound)
+        val result = route(application, request).value
+        val view = application.injector.instanceOf[ClientListNotFoundView]
+
+        status(result) mustEqual OK
+        contentAsString(result) mustEqual view()(request, messages(application)).toString
+        contentAsString(result) must include("Client list not found - EU VAT - GOV.UK")
+        contentAsString(result) must include("https://www.gov.uk/find-hmrc-contacts/technical-support-with-hmrc-online-services")
+        contentAsString(result) must not include "govuk-back-link"
       }
     }
   }
