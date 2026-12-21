@@ -45,7 +45,6 @@ class ManageEuvatClaimController @Inject() (
     with Logging {
 
   def onPageLoad(clientVrn: String): Action[AnyContent] = (identify andThen getData).async { implicit request =>
-    println(s"*************** Trader clientVrn: $clientVrn")
     service
       .getLatestApplications(buildAppRequest(clientVrn))
       .map(latestResp =>

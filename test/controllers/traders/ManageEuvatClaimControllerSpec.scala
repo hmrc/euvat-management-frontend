@@ -60,29 +60,29 @@ class ManageEuvatClaimControllerSpec extends SpecBase with MockitoSugar {
       val view = application.injector.instanceOf[ManageEuvatClaimView]
 
       status(result) mustEqual OK
-      contentAsString(result) mustEqual view(config, List(latestApplication))(request, messages(application)).toString
+      contentAsString(result) mustEqual view(config, List(latestApplication), "trader", "123456789")(request, messages(application)).toString
     }
   }
 
-//  "must return OK and the correct view for a GET for a agent" in {
-//    val application = applicationBuilder().build()
-//    val response = LatestApplicationResponse(
-//      applications = List(latestApplication),
-//      totalApplication = 1
-//    )
-//    when(mockEuVatRefundsService.getLatestApplications(any())(any()))
-//      .thenReturn(Future.successful(LatestApplicationResponse(applications = List(latestApplication), totalApplication = 1)))
-//
-//    running(application) {
-//      val request = FakeRequest(GET, controllers.agents.routes.ManageEuvatClaimController.onPageLoad(clientVrn).url)
-//      val result = route(application, request).value
-//      val config = application.injector.instanceOf[FrontendAppConfig]
-//      val view = application.injector.instanceOf[ManageEuvatClaimView]
-//
-//      status(result) mustEqual OK
-//      contentAsString(result) mustEqual view(config, List(latestApplication))(request, messages(application)).toString
-//    }
-//  }
+  "must return OK and the correct view for a GET for a agent" in {
+    val application = applicationBuilder().build()
+    val response = LatestApplicationResponse(
+      applications     = List(latestApplication),
+      totalApplication = 1
+    )
+    when(mockEuVatRefundsService.getLatestApplications(any())(any()))
+      .thenReturn(Future.successful(LatestApplicationResponse(applications = List(latestApplication), totalApplication = 1)))
+
+    running(application) {
+      val request = FakeRequest(GET, controllers.agents.routes.ManageEuvatClaimController.onPageLoad(clientVrn).url)
+      val result = route(application, request).value
+      val config = application.injector.instanceOf[FrontendAppConfig]
+      val view = application.injector.instanceOf[ManageEuvatClaimView]
+
+      status(result) mustEqual OK
+      contentAsString(result) mustEqual view(config, List(latestApplication), "trader", "123456789")(request, messages(application)).toString
+    }
+  }
 
   "must return journey recovery page if service method returning null" in {
     val application = applicationBuilder().build()

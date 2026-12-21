@@ -27,7 +27,6 @@ import services.EuVatRefundsService
 import uk.gov.hmrc.play.bootstrap.frontend.controller.FrontendBaseController
 import views.html.ManageEuvatClaimView
 
-import java.util.UUID
 import javax.inject.Inject
 import scala.concurrent.ExecutionContext
 
@@ -47,8 +46,6 @@ class ManageEuvatClaimController @Inject() (
     with Logging {
 
   def onPageLoad(clientVrn: String): Action[AnyContent] = (identify andThen getData).async { implicit request =>
-    println(s"*************** Agent clientVrn: $clientVrn")
-
     service
       .getLatestApplications(buildAppRequest(clientVrn))
       .map(latestResp =>
