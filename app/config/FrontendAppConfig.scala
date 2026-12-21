@@ -42,6 +42,8 @@ class FrontendAppConfig @Inject() (configuration: Configuration) {
   val updateAmendClaimUrl: String = configuration.get[String]("urls.updateAmendClaimUrl")
   val deleteClaimUrl: String = configuration.get[String]("urls.deleteClaimUrl")
 
+  def viewClaimUrlFor(applicationId: Long): String = s"$viewClaimUrl/$applicationId"
+
   val euCountriesInEng: Map[String, String] = configuration.get[Map[String, String]]("eu.member-states")
   val euCountriesInWelsh: Map[String, String] = configuration.get[Map[String, String]]("eu.member-states-cy")
 
