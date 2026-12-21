@@ -100,9 +100,11 @@ class EuVatRefundsConnectorSpec extends SpecBase with MockitoSugar {
 
   "AgentClientList" - {
     "must read optional client fields and retain totalCount for empty pages" in {
-      Json.parse(
-        """{"clients":[{"vatRegistrationNumber":"001234567"}],"totalCount":1}"""
-      ).as[AgentClientList] mustEqual AgentClientList(List(AgentClient(None, "001234567", None)), 1)
+      Json
+        .parse(
+          """{"clients":[{"vatRegistrationNumber":"001234567"}],"totalCount":1}"""
+        )
+        .as[AgentClientList] mustEqual AgentClientList(List(AgentClient(None, "001234567", None)), 1)
 
       Json.parse("""{"clients":[],"totalCount":3}""").as[AgentClientList] mustEqual AgentClientList(Nil, 3)
     }
@@ -114,7 +116,8 @@ class EuVatRefundsConnectorSpec extends SpecBase with MockitoSugar {
 
   "ProcessWaitTimes" - {
     "must read the backend response" in {
-      Json.parse("""{"browserInvocationInterval":2500,"businessServiceIntervals":[1000,5000]}""")
+      Json
+        .parse("""{"browserInvocationInterval":2500,"businessServiceIntervals":[1000,5000]}""")
         .as[ProcessWaitTimes] mustEqual ProcessWaitTimes(2500, List(1000, 5000))
     }
 
@@ -130,18 +133,21 @@ class EuVatRefundsConnectorSpec extends SpecBase with MockitoSugar {
       val receivedAuth = new AtomicReference[String]()
       val receivedMethod = new AtomicReference[String]()
       val receivedPath = new AtomicReference[String]()
-      server.createContext("/euvat-refunds/agents/client-download", exchange => {
-        receivedAuth.set(exchange.getRequestHeaders.getFirst("Authorization"))
-        receivedMethod.set(exchange.getRequestMethod)
-        receivedPath.set(exchange.getRequestURI.toString)
-        val (status, body) = response.get()
-        val bytes = body.getBytes(StandardCharsets.UTF_8)
-        exchange.getResponseHeaders.add("Content-Type", "application/json")
-        exchange.sendResponseHeaders(status, bytes.length.toLong)
-        val stream = exchange.getResponseBody
-        try stream.write(bytes)
-        finally stream.close()
-      })
+      server.createContext(
+        "/euvat-refunds/agents/client-download",
+        exchange => {
+          receivedAuth.set(exchange.getRequestHeaders.getFirst("Authorization"))
+          receivedMethod.set(exchange.getRequestMethod)
+          receivedPath.set(exchange.getRequestURI.toString)
+          val (status, body) = response.get()
+          val bytes = body.getBytes(StandardCharsets.UTF_8)
+          exchange.getResponseHeaders.add("Content-Type", "application/json")
+          exchange.sendResponseHeaders(status, bytes.length.toLong)
+          val stream = exchange.getResponseBody
+          try stream.write(bytes)
+          finally stream.close()
+        }
+      )
       server.start()
       try {
         val app = new GuiceApplicationBuilder()

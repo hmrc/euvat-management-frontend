@@ -33,7 +33,7 @@ class AgentClientListSpec extends AnyWordSpec with Matchers {
       )
       val json = Json.obj(
         "clients" -> Json.arr(
-          Json.obj("clientName" -> "Client name", "vatRegistrationNumber" -> "001234567", "clientReference" -> "reference"),
+          Json.obj("clientName"            -> "Client name", "vatRegistrationNumber" -> "001234567", "clientReference" -> "reference"),
           Json.obj("vatRegistrationNumber" -> "987654321")
         ),
         "totalCount" -> 5
