@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-package controllers.traders
+package controllers
 
 import config.FrontendAppConfig
 import controllers.actions.*
@@ -54,13 +54,13 @@ class ManageEuvatClaimController @Inject() (
       }
   }
 
-  private def buildAppRequest(clientVatRegNumber: String): LatestApplicationRequest = {
+  private def buildAppRequest(vatRegNumber: String): LatestApplicationRequest = {
     LatestApplicationRequest(
-      applicantVatRegNumber = clientVatRegNumber,
+      applicantVatRegNumber = vatRegNumber, // For agent - client vrn
       refundingCountry      = None,
       startDate             = None,
       endDate               = None,
-      representativeId      = None, // For agents - agents vrn
+      representativeId      = None, // For agents - agent login vrn
       orderBy               = None,
       sortOrder             = None,
       startAt               = None,

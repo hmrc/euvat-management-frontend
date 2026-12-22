@@ -4,9 +4,3 @@
 
 # Entry point
 ->      /manage-eu-vat                  app.Routes
-
-# Agent-specific routes
-->      /manage-eu-vat/agent            agent.Routes
-
-# Trader-specific routes
-->      /manage-eu-vat/trader           trader.Routes
