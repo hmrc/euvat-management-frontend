@@ -36,23 +36,23 @@ class FrontendAppConfig @Inject() (configuration: Configuration) {
   val loginContinueUrl: String = configuration.get[String]("urls.loginContinue")
   val signOutUrl: String = configuration.get[String]("urls.signOut")
 
-  def makeClaimUrl(userType: String, vrn: String): String = { // appId for new claim is -1
-    s"${configuration.get[String]("urls.baseClaimUrl")}/$userType/$vrn/-1/make-claim"
+  def makeClaimUrl(vrn: String): String = { // appId for new claim is -1
+    s"${configuration.get[String]("urls.baseClaimUrl")}/$vrn/-1?flow=new"
   }
-  def viewClaimUrl(userType: String, vrn: String, appId: Long): String = {
-    s"${configuration.get[String]("urls.baseClaimUrl")}/$userType/$vrn/$appId/view/claim"
+  def viewClaimUrl(vrn: String, appId: Long): String = {
+    s"${configuration.get[String]("urls.baseClaimUrl")}/$vrn/$appId?flow=view"
   }
-  def deleteClaimUrl(userType: String, vrn: String, appId: Long): String = {
-    s"${configuration.get[String]("urls.baseClaimUrl")}/$userType/$vrn/$appId/delete/claim"
+  def deleteClaimUrl(vrn: String, appId: Long): String = {
+    s"${configuration.get[String]("urls.baseClaimUrl")}/$vrn/$appId?flow=delete"
   }
-  def editClaimUrl(userType: String, vrn: String, appId: Long): String = {
-    s"${configuration.get[String]("urls.baseClaimUrl")}/$userType/$vrn/$appId/edit/claim"
+  def editClaimUrl(vrn: String, appId: Long): String = {
+    s"${configuration.get[String]("urls.baseClaimUrl")}/$vrn/$appId?flow=edit"
   }
-  def amendClaimUrl(userType: String, vrn: String, appId: Long): String = {
-    s"${configuration.get[String]("urls.baseClaimUrl")}/$userType/$vrn/$appId/amend/submitted-claim"
+  def amendClaimUrl(vrn: String, appId: Long): String = {
+    s"${configuration.get[String]("urls.baseClaimUrl")}/$vrn/$appId?flow=amend"
   }
-  def editAmendClaimUrl(userType: String, vrn: String, appId: Long): String = {
-    s"${configuration.get[String]("urls.baseClaimUrl")}/$userType/$vrn/$appId/amend/claim-answers"
+  def editAmendClaimUrl(vrn: String, appId: Long): String = {
+    s"${configuration.get[String]("urls.baseClaimUrl")}/$vrn/$appId?flow=updateAmend"
   }
 
   val euCountriesInEng: Map[String, String] = configuration.get[Map[String, String]]("eu.member-states")
