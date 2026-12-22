@@ -59,3 +59,9 @@ manageEuvatClaim.status.a = Amend in progress
 manageEuvatClaim.status.d = In progress
 manageEuvatClaim.p3 = You do not have any existing claims.
 manageEuvatClaim.reference = Details not added
+
+manageEuvatClaim.agent.title = Manage claims for {0}
+manageEuvatClaim.agent.backLink = Back to {0}
+manageEuvatClaim.agent.caption = VAT registration number: {0}
+manageEuvatClaim.agent.h1 = Manage claims for {0}
+manageEuvatClaim.agent.p1 = Claim back VAT on purchases or imports from an EU member state for this client.

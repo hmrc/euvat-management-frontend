@@ -17,7 +17,7 @@
 package connectors
 
 import models.requests.LatestApplicationRequest
-import models.responses.LatestApplicationResponse
+import models.responses.{LatestApplicationResponse, TraderKnownFactsResponse}
 import play.api.Logging
 import play.api.libs.json.Json
 import play.api.libs.ws.JsonBodyWritables.writeableOf_JsValue
@@ -46,5 +46,8 @@ class EuVatRefundsConnector @Inject() (config: ServicesConfig, http: HttpClientV
 
   def initiateClientDownload()(implicit hc: HeaderCarrier): Future[ProcessWaitTimes] =
     http.get(url"$euVatRefundsBaseUrl/agents/client-download").execute[ProcessWaitTimes]
+
+  def getTraderKnownFacts(vrn: String)(implicit hc: HeaderCarrier): Future[TraderKnownFactsResponse] =
+    http.get(url"$euVatRefundsBaseUrl/agents/get-known-facts/$vrn").execute[TraderKnownFactsResponse]
 
 }

@@ -19,7 +19,7 @@ package services
 import config.FrontendAppConfig
 import connectors.EuVatRefundsConnector
 import models.requests.LatestApplicationRequest
-import models.responses.LatestApplicationResponse
+import models.responses.{LatestApplicationResponse, TraderKnownFactsResponse}
 import play.api.Logging
 import repositories.SessionRepository
 import uk.gov.hmrc.http.HeaderCarrier
@@ -34,4 +34,7 @@ class EuVatRefundsService @Inject() (euVatRefundsConnector: EuVatRefundsConnecto
     euVatRefundsConnector.getLatestApplications(latestApplicationRequest)
   }
 
+  def getTraderKnownFacts(vrn: String)(implicit hc: HeaderCarrier): Future[TraderKnownFactsResponse] = {
+    euVatRefundsConnector.getTraderKnownFacts(vrn)
+  }
 }

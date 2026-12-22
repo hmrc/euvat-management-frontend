@@ -28,7 +28,7 @@ import uk.gov.hmrc.play.bootstrap.frontend.controller.FrontendBaseController
 import views.html.ManageEuvatClaimView
 
 import javax.inject.Inject
-import scala.concurrent.ExecutionContext
+import scala.concurrent.{ExecutionContext, Future}
 
 // TODO - replace with agents landing controller
 class ManageEuvatClaimController @Inject() (
@@ -46,14 +46,19 @@ class ManageEuvatClaimController @Inject() (
     with Logging {
 
   def onPageLoad(clientVrn: String): Action[AnyContent] = (identify andThen getData).async { implicit request =>
-    service
-      .getLatestApplications(buildAppRequest(clientVrn))
-      .map(latestResp => Ok(view(appConfig, latestResp.applications)))
-      .recover { case e =>
-        logger.error("Failed to retrieve data from backend", e)
-        Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
+    if (request.isAgent) {
+      (for {
+        latestResp <- service.getLatestApplications(buildAppRequest(clientVrn))
+        knownFacts <- service.getTraderKnownFacts(clientVrn)
+      } yield Ok(view(appConfig, latestResp.applications, clientName = knownFacts.traderName, clientVrn = Some(clientVrn))))
+        .recover { case e =>
+          logger.error("Failed to retrieve data from backend", e)
+          Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
+        }
+    } else {
+        Future.successful(Redirect(controllers.routes.UnauthorisedController.onPageLoad()))
       }
-  }
+    }
 
   private def buildAppRequest(userId: String): LatestApplicationRequest = {
     LatestApplicationRequest(

@@ -1,3 +1,3 @@
 # microservice specific routes
 
-GET         /:vrn/claim-eu-vat                        controllers.agents.ManageEuvatClaimController.onPageLoad(vrn: String)
+GET         /:vrn/manage-claims                        controllers.agents.ManageEuvatClaimController.onPageLoad(vrn: String)
