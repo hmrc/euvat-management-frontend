@@ -18,6 +18,7 @@ package controllers.traders
 
 import config.FrontendAppConfig
 import controllers.actions.*
+import models.TraderPrivileges
 import models.requests.LatestApplicationRequest
 import play.api.Logging
 import play.api.i18n.{I18nSupport, MessagesApi}
@@ -27,6 +28,7 @@ import services.EuVatRefundsService
 import uk.gov.hmrc.play.bootstrap.frontend.controller.FrontendBaseController
 import views.html.ManageEuvatClaimView
 
+import java.time.Clock
 import javax.inject.Inject
 import scala.concurrent.ExecutionContext
 
@@ -38,6 +40,7 @@ class ManageEuvatClaimController @Inject() (
   sessionRepository: SessionRepository,
   val controllerComponents: MessagesControllerComponents,
   service: EuVatRefundsService,
+  clock: Clock,
   view: ManageEuvatClaimView
 )(using ExecutionContext)
     extends FrontendBaseController
@@ -45,13 +48,22 @@ class ManageEuvatClaimController @Inject() (
     with Logging {
 
   def onPageLoad(clientVrn: String): Action[AnyContent] = (identify andThen getData).async { implicit request =>
-    service
-      .getLatestApplications(buildAppRequest(clientVrn))
-      .map(latestResp => Ok(view(appConfig, latestResp.applications)))
-      .recover { case e =>
-        logger.error("Failed to retrieve data from backend", e)
-        Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
-      }
+    val eventualResult = for {
+      singleMarketIndicator <- service.getSingleMarketIndicator()
+      latestResp <- service.getLatestApplications(buildAppRequest(clientVrn))
+    } yield {
+      val isSingleMarketTrader = singleMarketIndicator.singleMarketIndicator.contains(1)
+      val isExemptGBTrader = true
+      val isGBTraderWhoCanAmend = true
+      val showCreateNew = true
+      val traderPrivileges = TraderPrivileges(isExemptGBTrader, isGBTraderWhoCanAmend, showCreateNew, isSingleMarketTrader)
+      Ok(view(appConfig, latestResp.applications, traderPrivileges, clock))
+    }
+
+    eventualResult.recover { case e =>
+      logger.error("Failed to retrieve data from backend", e)
+      Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
+    }
   }
 
   private def buildAppRequest(clientVatRegNumber: String): LatestApplicationRequest = {

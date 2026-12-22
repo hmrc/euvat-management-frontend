@@ -18,20 +18,23 @@ package controllers.traders
 
 import base.SpecBase
 import config.FrontendAppConfig
-import models.responses.{LatestApplication, LatestApplicationResponse}
+import models.TraderPrivileges
+import models.responses.{LatestApplication, LatestApplicationResponse, SingleMarketIndicator}
 import org.mockito.ArgumentMatchers.any
 import org.mockito.Mockito
 import org.mockito.Mockito.when
 import org.scalatestplus.mockito.MockitoSugar
 import play.api.test.FakeRequest
 import play.api.test.Helpers.*
+import uk.gov.hmrc.http.HeaderCarrier
 import views.html.ManageEuvatClaimView
 
-import java.time.LocalDateTime
+import java.time.{Clock, LocalDateTime}
 import scala.concurrent.Future
 
 class ManageEuvatClaimControllerSpec extends SpecBase with MockitoSugar {
 
+  private val fixedClock = Clock.systemUTC()
   private val clientVrn = "123456789"
   private val latestApplication = LatestApplication(
     applicationId        = 1001L,
@@ -50,17 +53,28 @@ class ManageEuvatClaimControllerSpec extends SpecBase with MockitoSugar {
       applications     = List(latestApplication),
       totalApplication = 1
     )
+
+    when(mockEuVatRefundsService.getSingleMarketIndicator()(any[HeaderCarrier]()))
+      .thenReturn(Future.successful(SingleMarketIndicator(Some(1))))
+
     when(mockEuVatRefundsService.getLatestApplications(any())(any()))
       .thenReturn(Future.successful(LatestApplicationResponse(applications = List(latestApplication), totalApplication = 1)))
+
 
     running(application) {
       val request = FakeRequest(GET, controllers.traders.routes.ManageEuvatClaimController.onPageLoad(clientVrn).url)
       val result = route(application, request).value
       val config = application.injector.instanceOf[FrontendAppConfig]
       val view = application.injector.instanceOf[ManageEuvatClaimView]
+      val traderPrivileges = TraderPrivileges(
+        isExemptGBTrader = true,
+        isGBTraderWhoCanAmend = true,
+        showCreateNew = true,
+        isSingleMarketTrader = true
+      )
 
       status(result) mustEqual OK
-      contentAsString(result) mustEqual view(config, List(latestApplication))(request, messages(application)).toString
+      contentAsString(result) mustEqual view(config, List(latestApplication), traderPrivileges, fixedClock)(request, messages(application)).toString
     }
   }
 
@@ -84,8 +98,28 @@ class ManageEuvatClaimControllerSpec extends SpecBase with MockitoSugar {
 //    }
 //  }
 
-  "must return journey recovery page if service method returning null" in {
+  "must return journey recovery page if getSingleMarketIndicator returns error" in {
     val application = applicationBuilder().build()
+
+    when(mockEuVatRefundsService.getSingleMarketIndicator()(any[HeaderCarrier]()))
+      .thenReturn(Future.failed(Exception("Service error")))
+
+    running(application) {
+      val request = FakeRequest(GET, controllers.traders.routes.ManageEuvatClaimController.onPageLoad(clientVrn).url)
+      val result = route(application, request).value
+      val config = application.injector.instanceOf[FrontendAppConfig]
+      val view = application.injector.instanceOf[ManageEuvatClaimView]
+
+      status(result) mustEqual SEE_OTHER
+      redirectLocation(result).value mustEqual controllers.routes.JourneyRecoveryController.onPageLoad().url
+    }
+  }
+
+  "must return journey recovery page if getLatestApplications returns null" in {
+    val application = applicationBuilder().build()
+
+    when(mockEuVatRefundsService.getSingleMarketIndicator()(any[HeaderCarrier]()))
+      .thenReturn(Future.successful(SingleMarketIndicator(Some(1))))
 
     when(mockEuVatRefundsService.getLatestApplications(any())(any()))
       .thenReturn(Future.successful(null))

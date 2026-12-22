@@ -19,7 +19,7 @@ package services
 import config.FrontendAppConfig
 import connectors.EuVatRefundsConnector
 import models.requests.LatestApplicationRequest
-import models.responses.LatestApplicationResponse
+import models.responses.{LatestApplicationResponse, SingleMarketIndicator}
 import play.api.Logging
 import repositories.SessionRepository
 import uk.gov.hmrc.http.HeaderCarrier
@@ -32,6 +32,10 @@ class EuVatRefundsService @Inject() (euVatRefundsConnector: EuVatRefundsConnecto
 ) extends Logging {
   def getLatestApplications(latestApplicationRequest: LatestApplicationRequest)(implicit hc: HeaderCarrier): Future[LatestApplicationResponse] = {
     euVatRefundsConnector.getLatestApplications(latestApplicationRequest)
+  }
+
+  def getSingleMarketIndicator()(implicit hc: HeaderCarrier): Future[SingleMarketIndicator] = {
+    euVatRefundsConnector.getSingleMarketIndicator()
   }
 
 }

@@ -17,7 +17,8 @@
 package connectors
 
 import models.requests.LatestApplicationRequest
-import models.responses.LatestApplicationResponse
+import models.responses.LatestApplication.format
+import models.responses.{LatestApplicationResponse, SingleMarketIndicator}
 import play.api.Logging
 import play.api.libs.json.Json
 import play.api.libs.ws.JsonBodyWritables.writeableOf_JsValue
@@ -46,5 +47,11 @@ class EuVatRefundsConnector @Inject() (config: ServicesConfig, http: HttpClientV
 
   def initiateClientDownload()(implicit hc: HeaderCarrier): Future[ProcessWaitTimes] =
     http.get(url"$euVatRefundsBaseUrl/agents/client-download").execute[ProcessWaitTimes]
+
+  def getSingleMarketIndicator()(implicit hc: HeaderCarrier): Future[SingleMarketIndicator] = {
+    http
+      .get(url"$euVatRefundsBaseUrl/traders/get-known-facts")
+      .execute[SingleMarketIndicator]
+  }
 
 }
