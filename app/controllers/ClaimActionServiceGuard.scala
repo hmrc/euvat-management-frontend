@@ -45,16 +45,16 @@ class ClaimActionServiceGuard @Inject()(config: FrontendAppConfig, clock: Clock)
   }
 
   private def resolveSubmittedClaimActions(application: LatestApplication, traderPrivileges: TraderPrivileges) = {
-    val notExemptGBTraderWithValidRefundPeriod = !traderPrivileges.isExemptGBTrader && isWithinValidRefundPeriod(application)
-    val nonSingleMarketTraderWithValidRefundPeriod = !traderPrivileges.isSingleMarketTrader && isWithinValidRefundPeriod(application)
-    if (notExemptGBTraderWithValidRefundPeriod || nonSingleMarketTraderWithValidRefundPeriod) {
-      ClaimWithActions(application, actions = ("View", "Amend"), actionLinks = (config.viewClaimUrl, config.amendClaimUrl))
-    } else {
+    val exemptGBTraderWithValidRefundPeriod = traderPrivileges.isExemptGBTrader && isExpired(application)
+    val singleMarketTraderWithValidRefundPeriod = traderPrivileges.isSingleMarketTrader && isExpired(application)
+    
+    if (exemptGBTraderWithValidRefundPeriod || singleMarketTraderWithValidRefundPeriod) {
       ClaimWithActions(application, actions = ("View", ""), actionLinks = (config.viewClaimUrl, ""))
+    } else {
+      ClaimWithActions(application, actions = ("View", "Amend"), actionLinks = (config.viewClaimUrl, config.amendClaimUrl))
     }
   }
 
-  private def isWithinValidRefundPeriod(application: LatestApplication) =
-    LocalDateTime.now(clock).minus(2, ChronoUnit.YEARS).isBefore(application.periodStartDate)
-
+  private def isExpired(application: LatestApplication) =
+    !LocalDateTime.now(clock).minus(2, ChronoUnit.YEARS).isBefore(application.periodStartDate)
 }
