@@ -18,7 +18,7 @@ package connectors
 
 import base.SpecBase
 import com.sun.net.httpserver.HttpServer
-import models.responses.ProcessWaitTimes
+import models.responses.{ProcessWaitTimes, TraderKnownFactsResponse}
 import org.mockito.ArgumentMatchers.any
 import org.mockito.Mockito.{verify, when}
 import org.scalatestplus.mockito.MockitoSugar
@@ -68,6 +68,21 @@ class EuVatRefundsConnectorSpec extends SpecBase with MockitoSugar {
     }
   }
 
+  "getTraderKnownFacts" - {
+    "must call the backend with the client VRN and return the response" in {
+      val http = mock[HttpClientV2]
+      val builder = mock[RequestBuilder]
+      val config = mock[ServicesConfig]
+      val expected = TraderKnownFactsResponse(Some("Acme Trading Ltd"))
+      when(config.baseUrl("euvat-refunds")).thenReturn("http://localhost:18502")
+      when(http.get(any())(any())).thenReturn(builder)
+      when(builder.execute[TraderKnownFactsResponse](any(), any())).thenReturn(Future.successful(expected))
+
+      val connector = new EuVatRefundsConnector(config, http)
+      connector.getTraderKnownFacts("123456789").futureValue mustEqual expected
+    }
+  }
+
   "ProcessWaitTimes" - {
     "must read the backend response" in {
       Json.parse("""{"browserInvocationInterval":2500,"businessServiceIntervals":[1000,5000]}""")
@@ -76,6 +91,13 @@ class EuVatRefundsConnectorSpec extends SpecBase with MockitoSugar {
 
     "must reject an invalid backend response" in {
       Json.parse("""{"browserInvocationInterval":1000}""").validate[ProcessWaitTimes].isError mustBe true
+    }
+  }
+
+  "TraderKnownFactsResponse" - {
+    "must read the trader name from the backend response" in {
+      Json.parse("""{"traderName":"Acme Trading Ltd"}""")
+        .as[TraderKnownFactsResponse] mustEqual TraderKnownFactsResponse(Some("Acme Trading Ltd"))
     }
   }
 
