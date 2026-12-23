@@ -17,11 +17,12 @@
 @import uk.gov.hmrc.govukfrontend.views.html.components.*
 @import java.time.format.DateTimeFormatter
 @import models.responses.LatestApplication
+@import models.ClaimWithActions
 @import config.FrontendAppConfig
 
 @this(layout: templates.Layout, govukTable: GovukTable)
 
-@(config: FrontendAppConfig, applications: List[LatestApplication])(implicit request: Request[_], messages: Messages)
+@(config: FrontendAppConfig, claimsWithActions: List[ClaimWithActions])(implicit request: Request[_], messages: Messages)
 @dateFormatter = @{ DateTimeFormatter.ofPattern("MMM yyyy") }
 @countryName(countryCode: String) = @{
     if (messages.lang.code == "cy") {
@@ -41,31 +42,11 @@
             }
     }
 }
-@displayAction(application: LatestApplication) = @{
-    application.submissionStatus match {
-        case Some("S") => ("View", "Amend")
-        case _         =>
-            application.applicationStatus match {
-                case Some("D") | Some("A") => ("View", "Delete")
-                case _                     => ("", "")
-            }
-    }
-}
-@actionLink(application: LatestApplication) = @{
-    application.submissionStatus match {
-        case Some("S") => (config.viewClaimUrlFor(application.applicationId), config.amendClaimUrl)
-        case _         =>
-            application.applicationStatus match {
-                case Some("D") => (config.updateClaimUrl, config.deleteClaimUrl)
-                case Some("A") => (config.updateAmendClaimUrl, config.deleteClaimUrl)
-                case _         => ("", "")
-            }
-    }
-}
+
 @hasAmendInProgress(application: LatestApplication) = @{
-    applications.count(_.applicationNumber == application.applicationNumber) > 1 && applications.exists { other =>
-        other.applicationNumber == application.applicationNumber &&
-        other.applicationStatus.contains("A")
+    claimsWithActions.count(_.application.applicationNumber == application.applicationNumber) > 1 && claimsWithActions.exists { other =>
+        other.application.applicationNumber == application.applicationNumber &&
+        other.application.applicationStatus.contains("A")
     }
 }
 
@@ -77,11 +58,11 @@
             <a href="@{config.makeClaimUrl}" class="govuk-button" draggable="false" role="button">
                 @messages("manageEuvatClaim.button")
             </a>
-            @if(applications.nonEmpty) {
-                @if(applications.length > 1) {
-                    <h2 class="govuk-heading-m">@messages("manageEuvatClaim.h2", applications.size.toString)</h2>
+            @if(claimsWithActions.nonEmpty) {
+                @if(claimsWithActions.length > 1) {
+                    <h2 class="govuk-heading-m">@messages("manageEuvatClaim.h2", claimsWithActions.size.toString)</h2>
                 } else {
-                    <h2 class="govuk-heading-m">@messages("manageEuvatClaim.h2.1", applications.size.toString)</h2>
+                    <h2 class="govuk-heading-m">@messages("manageEuvatClaim.h2.1", claimsWithActions.size.toString)</h2>
                 }
                 <p class="govuk-body">@messages("manageEuvatClaim.p2")</p>
             } else {
@@ -92,7 +73,7 @@
 
     <div class ="govuk-grid-row">
         <div class="govuk-grid-column-full">
-            @if(applications.nonEmpty) {
+            @if(claimsWithActions.nonEmpty) {
                 @govukTable(Table(
                     caption = Some(messages("manageEuvatClaim.caption")),
                     captionClasses = "govuk-table__caption govuk-visually-hidden",
@@ -104,8 +85,9 @@
                         HeadCell(content = Text("Status")),
                         HeadCell(content = Text("Actions"))
                     )),
-                    rows = applications.map { application =>
-                        val actions = displayAction(application)
+                    rows = claimsWithActions.map { claimWithActions =>
+                        val actions = claimWithActions.actions
+                        val application = claimWithActions.application
                         Seq(
                             TableRow(content = Text(countryName(application.refundingCountryCode))),
                             TableRow(content = Text(application.periodStartDate.format(dateFormatter) + " to " + application.periodEndDate.format(dateFormatter))),
@@ -122,7 +104,7 @@
                             TableRow(content = HtmlContent(
                                 s"""<ul class="govuk-summary-list__actions-list">
                                     <li class="govuk-summary-list__actions-list-item">
-                                        <a class="govuk-link" href="${actionLink(application)._1}">${actions._1}
+                                        <a class="govuk-link" href="${claimWithActions.actionLinks._1}">${actions._1}
                                             <span class="govuk-visually-hidden">
                                                 ${displayStatus(application).toString} claim for ${countryName(application.refundingCountryCode)},
                                                     ${application.periodStartDate.format(dateFormatter)} to ${application.periodEndDate.format(dateFormatter)}
@@ -132,7 +114,7 @@
                                     ${ if (application.submissionStatus.contains("S") && hasAmendInProgress(application)) { ""
                                     } else {
                                         s"""<li class="govuk-summary-list__actions-list-item">
-                                            <a class="govuk-link" href="${actionLink(application)._2}">${actions._2}
+                                            <a class="govuk-link" href="${claimWithActions.actionLinks._2}">${actions._2}
                                                 <span class="govuk-visually-hidden">
                                                     ${displayStatus(application).toString} claim for ${countryName(application.refundingCountryCode)},
                                                         ${application.periodStartDate.format(dateFormatter)} to ${application.periodEndDate.format(dateFormatter)}

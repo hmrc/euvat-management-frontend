@@ -49,9 +49,9 @@ class ClaimActionServiceGuard @Inject()(config: FrontendAppConfig, clock: Clock)
     val singleMarketTraderWithValidRefundPeriod = traderPrivileges.isSingleMarketTrader && isExpired(application)
     
     if (exemptGBTraderWithValidRefundPeriod || singleMarketTraderWithValidRefundPeriod) {
-      ClaimWithActions(application, actions = ("View", ""), actionLinks = (config.viewClaimUrl, ""))
+      ClaimWithActions(application, actions = ("View", ""), actionLinks = (config.viewClaimUrlFor(application.applicationId), ""))
     } else {
-      ClaimWithActions(application, actions = ("View", "Amend"), actionLinks = (config.viewClaimUrl, config.amendClaimUrl))
+      ClaimWithActions(application, actions = ("View", "Amend"), actionLinks = (config.viewClaimUrlFor(application.applicationId), config.amendClaimUrl))
     }
   }
 

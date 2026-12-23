@@ -28,7 +28,7 @@ class ClaimActionServiceGuardSpec extends SpecBase {
 
   private val config = mock[FrontendAppConfig]
   private val fixedClock = Clock.fixed(Instant.now(), ZoneId.of("UTC"))
-  private val viewClaimUrl = "http:localhost:123/view-claim-url"
+  private val viewClaimUrl = "http:localhost:123/view-claim-url/1"
   private val amendClaimUrl = "http:localhost:123/amend-claim-url"
   private val updateClaimUrl = "http:localhost:123/update-claim-url"
   private val updateAmendClaimUrl = "http:localhost:123/update-amend-claim-url"
@@ -54,7 +54,7 @@ class ClaimActionServiceGuardSpec extends SpecBase {
     applicationVersion = LocalDateTime.now(fixedClock)
   )
 
-  when(config.viewClaimUrl).thenReturn(viewClaimUrl)
+  when(config.viewClaimUrlFor(application.applicationId)).thenReturn(viewClaimUrl)
   when(config.updateClaimUrl).thenReturn(updateClaimUrl)
   when(config.amendClaimUrl).thenReturn(amendClaimUrl)
   when(config.updateAmendClaimUrl).thenReturn(updateAmendClaimUrl)
