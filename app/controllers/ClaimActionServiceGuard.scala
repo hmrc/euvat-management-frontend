@@ -26,29 +26,33 @@ import javax.inject.Inject
 
 class ClaimActionServiceGuard @Inject()(config: FrontendAppConfig, clock: Clock) {
 
-  def resolveActions(application: LatestApplication, traderPrivileges: TraderPrivileges): ClaimWithActions = {
-    application.submissionStatus match {
-      case Some("S") => resolveSubmittedClaimActions(application, traderPrivileges)
-      case _ =>
-        application.applicationStatus match {
-          case Some("D") =>
-            ClaimWithActions(application, actions = ("View", "Delete"), actionLinks = (config.updateClaimUrl, config.deleteClaimUrl))
-          case Some("A") =>
-            ClaimWithActions(application, actions = ("View", "Delete"), actionLinks = (config.updateAmendClaimUrl, config.deleteClaimUrl))
-          case _ => if (traderPrivileges.isGBTraderWhoCanAmend || traderPrivileges.showCreateNew) {
-            ClaimWithActions(application, actions = ("View", ""), actionLinks = (config.updateClaimUrl, ""))
-          } else {
-            ClaimWithActions(application = application)
+  def resolveActions(applications: List[LatestApplication], traderPrivileges: TraderPrivileges): List[ClaimWithActions] = {
+    applications.map { application =>
+      application.submissionStatus match {
+        case Some("S") => resolveSubmittedClaimActions(application, applications, traderPrivileges)
+        case _ =>
+          application.applicationStatus match {
+            case Some("D") =>
+              ClaimWithActions(application, actions = ("View", "Delete"), actionLinks = (config.updateClaimUrl, config.deleteClaimUrl))
+            case Some("A") =>
+              ClaimWithActions(application, actions = ("View", "Delete"), actionLinks = (config.updateAmendClaimUrl, config.deleteClaimUrl))
+            case _ => if (traderPrivileges.isGBTraderWhoCanAmend || traderPrivileges.showCreateNew) {
+              ClaimWithActions(application, actions = ("View", ""), actionLinks = (config.updateClaimUrl, ""))
+            } else {
+              ClaimWithActions(application = application)
+            }
           }
-        }
+      }
     }
   }
 
-  private def resolveSubmittedClaimActions(application: LatestApplication, traderPrivileges: TraderPrivileges) = {
+  private def resolveSubmittedClaimActions(application: LatestApplication, allApplications: List[LatestApplication], traderPrivileges: TraderPrivileges) = {
     val exemptGBTraderWithValidRefundPeriod = traderPrivileges.isExemptGBTrader && isExpired(application)
     val singleMarketTraderWithValidRefundPeriod = traderPrivileges.isSingleMarketTrader && isExpired(application)
-    
-    if (exemptGBTraderWithValidRefundPeriod || singleMarketTraderWithValidRefundPeriod) {
+
+    if (application.applicationStatus.contains("A")) {
+      ClaimWithActions(application, actions = ("View", ""), actionLinks = (config.updateAmendClaimUrl, ""))
+    } else if (exemptGBTraderWithValidRefundPeriod || singleMarketTraderWithValidRefundPeriod || hasAmendInProgress(application, allApplications)) {
       ClaimWithActions(application, actions = ("View", ""), actionLinks = (config.viewClaimUrlFor(application.applicationId), ""))
     } else {
       ClaimWithActions(application, actions = ("View", "Amend"), actionLinks = (config.viewClaimUrlFor(application.applicationId), config.amendClaimUrl))
@@ -57,4 +61,11 @@ class ClaimActionServiceGuard @Inject()(config: FrontendAppConfig, clock: Clock)
 
   private def isExpired(application: LatestApplication) =
     !LocalDateTime.now(clock).minus(2, ChronoUnit.YEARS).isBefore(application.periodStartDate)
+
+  private def hasAmendInProgress(application: LatestApplication, allApplications: List[LatestApplication]) = {
+    allApplications.count(_.applicationNumber == application.applicationNumber) > 1 && allApplications.exists { other =>
+      other.applicationNumber == application.applicationNumber &&
+        other.applicationStatus.contains("A")
+    }
+  }
 }

@@ -43,13 +43,6 @@
     }
 }
 
-@hasAmendInProgress(application: LatestApplication) = @{
-    claimsWithActions.count(_.application.applicationNumber == application.applicationNumber) > 1 && claimsWithActions.exists { other =>
-        other.application.applicationNumber == application.applicationNumber &&
-        other.application.applicationStatus.contains("A")
-    }
-}
-
 @layout(pageTitle = titleNoForm(messages("manageEuvatClaim.title")), useFullGrid = true, backLinkUrl = Some("#"), backLinkText = Some(messages("manageEuvatClaim.backLink"))) {
     <div class ="govuk-grid-row">
         <div class="govuk-grid-column-two-thirds">
@@ -111,17 +104,14 @@
                                             </span>
                                         </a>
                                     </li>
-                                    ${ if (application.submissionStatus.contains("S") && hasAmendInProgress(application)) { ""
-                                    } else {
-                                        s"""<li class="govuk-summary-list__actions-list-item">
-                                            <a class="govuk-link" href="${claimWithActions.actionLinks._2}">${actions._2}
-                                                <span class="govuk-visually-hidden">
-                                                    ${displayStatus(application).toString} claim for ${countryName(application.refundingCountryCode)},
-                                                        ${application.periodStartDate.format(dateFormatter)} to ${application.periodEndDate.format(dateFormatter)}
-                                                </span>
-                                            </a>
-                                        </li>"""
-                                    }}
+                                    <li class="govuk-summary-list__actions-list-item">
+                                        <a class="govuk-link" href="${claimWithActions.actionLinks._2}">${actions._2}
+                                            <span class="govuk-visually-hidden">
+                                                ${displayStatus(application).toString} claim for ${countryName(application.refundingCountryCode)},
+                                                    ${application.periodStartDate.format(dateFormatter)} to ${application.periodEndDate.format(dateFormatter)}
+                                            </span>
+                                        </a>
+                                    </li>
                                 </ul>"""
                             ))
                         )

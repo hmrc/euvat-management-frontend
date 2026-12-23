@@ -53,11 +53,11 @@ class ManageEuvatClaimController @Inject() (
       latestResp <- service.getLatestApplications(buildAppRequest(clientVrn))
     } yield {
       val isSingleMarketTrader = singleMarketIndicator.singleMarketIndicator.contains(1)
-      val isExemptGBTrader = true
-      val isGBTraderWhoCanAmend = true
-      val showCreateNew = true
+      val isGBTraderWhoCanAmend = appConfig.canAmendVrns.contains(clientVrn)
+      val showCreateNew = appConfig.canCreateVrns.contains(clientVrn)
+      val isExemptGBTrader = isGBTraderWhoCanAmend || showCreateNew
       val traderPrivileges = TraderPrivileges(isExemptGBTrader, isGBTraderWhoCanAmend, showCreateNew, isSingleMarketTrader)
-      val claimsWithActions = latestResp.applications.map(claimActionServiceGuard.resolveActions(_, traderPrivileges))
+      val claimsWithActions = claimActionServiceGuard.resolveActions(latestResp.applications, traderPrivileges)
       Ok(view(appConfig, claimsWithActions))
     }
 

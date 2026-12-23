@@ -42,6 +42,9 @@ class FrontendAppConfig @Inject() (configuration: Configuration) {
   val updateAmendClaimUrl: String = configuration.get[String]("urls.updateAmendClaimUrl")
   val deleteClaimUrl: String = configuration.get[String]("urls.deleteClaimUrl")
 
+  val canCreateVrns: Set[String] = configuration.get[String]("settings.refund.can-create-vrns").split(",").map(_.trim).toSet
+  val canAmendVrns: Set[String] = configuration.get[String]("settings.refund.can-amend-vrns").split(",").map(_.trim).toSet
+
   def viewClaimUrlFor(applicationId: Long): String = s"$viewClaimUrl/$applicationId"
 
   val euCountriesInEng: Map[String, String] = configuration.get[Map[String, String]]("eu.member-states")

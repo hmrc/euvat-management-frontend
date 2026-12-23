@@ -18,13 +18,14 @@ package controllers
 
 import base.SpecBase
 import config.FrontendAppConfig
-import models.TraderPrivileges
+import models.{ClaimWithActions, TraderPrivileges}
 import models.responses.LatestApplication
 import org.mockito.Mockito.when
+import org.scalatest.LoneElement
 
 import java.time.{Clock, Instant, LocalDateTime, ZoneId}
 
-class ClaimActionServiceGuardSpec extends SpecBase {
+class ClaimActionServiceGuardSpec extends SpecBase with LoneElement {
 
   private val config = mock[FrontendAppConfig]
   private val fixedClock = Clock.fixed(Instant.now(), ZoneId.of("UTC"))
@@ -62,22 +63,22 @@ class ClaimActionServiceGuardSpec extends SpecBase {
 
   "must show [View, Delete]" - {
     "for Unsubmitted claim (i.e application status is D and there is no submission status)" in {
-      val result = underTest.resolveActions(application, traderPrivileges)
+      val result = underTest.resolveActions(List(application), traderPrivileges)
 
-      result.application mustEqual application
-      result.actions mustEqual("View", "Delete")
-      result.actionLinks mustEqual(updateClaimUrl, deleteClaimUrl)
+      result.loneElement.application mustEqual application
+      result.loneElement.actions mustEqual("View", "Delete")
+      result.loneElement.actionLinks mustEqual(updateClaimUrl, deleteClaimUrl)
     }
   }
 
   "must show [Edit (View), Delete]" - {
     "for Amend in progress (i.e application status is A and there is no submission status)" in {
       val inProgressApplication = application.copy(applicationStatus = Some("A"))
-      val result = underTest.resolveActions(inProgressApplication, traderPrivileges)
+      val result = underTest.resolveActions(List(inProgressApplication), traderPrivileges)
 
-      result.application mustEqual inProgressApplication
-      result.actions mustEqual("View", "Delete")
-      result.actionLinks mustEqual(updateAmendClaimUrl, deleteClaimUrl)
+      result.loneElement.application mustEqual inProgressApplication
+      result.loneElement.actions mustEqual("View", "Delete")
+      result.loneElement.actionLinks mustEqual(updateAmendClaimUrl, deleteClaimUrl)
     }
   }
 
@@ -91,11 +92,11 @@ class ClaimActionServiceGuardSpec extends SpecBase {
 
         val privileges = traderPrivileges.copy(isSingleMarketTrader = false)
 
-        val result = underTest.resolveActions(submittedApplication, privileges)
+        val result = underTest.resolveActions(List(submittedApplication), privileges)
 
-        result.application mustEqual submittedApplication
-        result.actions mustEqual("View", "Amend")
-        result.actionLinks mustEqual(viewClaimUrl, amendClaimUrl)
+        result.loneElement.application mustEqual submittedApplication
+        result.loneElement.actions mustEqual("View", "Amend")
+        result.loneElement.actionLinks mustEqual(viewClaimUrl, amendClaimUrl)
       }
 
       "when refund start date is within last 2 years and isExemptGBTrader = false" in {
@@ -111,11 +112,11 @@ class ClaimActionServiceGuardSpec extends SpecBase {
           isSingleMarketTrader = true
         )
 
-        val result = underTest.resolveActions(submittedApplication, privileges)
+        val result = underTest.resolveActions(List(submittedApplication), privileges)
 
-        result.application mustEqual submittedApplication
-        result.actions mustEqual("View", "Amend")
-        result.actionLinks mustEqual(viewClaimUrl, amendClaimUrl)
+        result.loneElement.application mustEqual submittedApplication
+        result.loneElement.actions mustEqual("View", "Amend")
+        result.loneElement.actionLinks mustEqual(viewClaimUrl, amendClaimUrl)
       }
     }
   }
@@ -135,11 +136,11 @@ class ClaimActionServiceGuardSpec extends SpecBase {
           isSingleMarketTrader = true
         )
 
-        val result = underTest.resolveActions(expiredSubmittedApplication, privileges)
+        val result = underTest.resolveActions(List(expiredSubmittedApplication), privileges)
 
-        result.application mustEqual expiredSubmittedApplication
-        result.actions mustEqual("View", "")
-        result.actionLinks mustEqual(viewClaimUrl, "")
+        result.loneElement.application mustEqual expiredSubmittedApplication
+        result.loneElement.actions mustEqual("View", "")
+        result.loneElement.actionLinks mustEqual(viewClaimUrl, "")
       }
 
       "when refund start date is 2 or more years old and isExemptGBTrader = true" in {
@@ -155,11 +156,30 @@ class ClaimActionServiceGuardSpec extends SpecBase {
           isSingleMarketTrader = false
         )
 
-        val result = underTest.resolveActions(expiredSubmittedApplication, privileges)
+        val result = underTest.resolveActions(List(expiredSubmittedApplication), privileges)
 
-        result.application mustEqual expiredSubmittedApplication
-        result.actions mustEqual("View", "")
-        result.actionLinks mustEqual(viewClaimUrl, "")
+        result.loneElement.application mustEqual expiredSubmittedApplication
+        result.loneElement.actions mustEqual("View", "")
+        result.loneElement.actionLinks mustEqual(viewClaimUrl, "")
+      }
+
+      "when there is an existing amend in progress" in {
+        val submittedApplication = application.copy(submissionStatus = Some("S"))
+        val amendInProgressApplication = submittedApplication.copy(applicationStatus = Some("A"))
+
+        val privileges = traderPrivileges.copy(
+          isExemptGBTrader = false,
+          isGBTraderWhoCanAmend = false,
+          showCreateNew = false,
+          isSingleMarketTrader = false
+        )
+
+        val result = underTest.resolveActions(List(submittedApplication, amendInProgressApplication), privileges)
+
+        result mustEqual List(
+          ClaimWithActions(submittedApplication, ("View", ""), (viewClaimUrl, "")),
+          ClaimWithActions(amendInProgressApplication, ("View", ""), (updateAmendClaimUrl, ""))
+        )
       }
     }
 
@@ -178,11 +198,11 @@ class ClaimActionServiceGuardSpec extends SpecBase {
             isSingleMarketTrader = false
           )
 
-          val result = underTest.resolveActions(unsubmittedApplication, privileges)
+          val result = underTest.resolveActions(List(unsubmittedApplication), privileges)
 
-          result.application mustEqual unsubmittedApplication
-          result.actions mustEqual("View", "")
-          result.actionLinks mustEqual(updateClaimUrl, "")
+          result.loneElement.application mustEqual unsubmittedApplication
+          result.loneElement.actions mustEqual("View", "")
+          result.loneElement.actionLinks mustEqual(updateClaimUrl, "")
         }
 
         "when showCreateNew = true" in {
@@ -198,11 +218,11 @@ class ClaimActionServiceGuardSpec extends SpecBase {
             isSingleMarketTrader = false
           )
 
-          val result = underTest.resolveActions(unsubmittedApplication, privileges)
+          val result = underTest.resolveActions(List(unsubmittedApplication), privileges)
 
-          result.application mustEqual unsubmittedApplication
-          result.actions mustEqual("View", "")
-          result.actionLinks mustEqual(updateClaimUrl, "")
+          result.loneElement.application mustEqual unsubmittedApplication
+          result.loneElement.actions mustEqual("View", "")
+          result.loneElement.actionLinks mustEqual(updateClaimUrl, "")
         }
       }
 
@@ -220,11 +240,11 @@ class ClaimActionServiceGuardSpec extends SpecBase {
             isSingleMarketTrader = false
           )
 
-          val result = underTest.resolveActions(unsubmittedApplication, privileges)
+          val result = underTest.resolveActions(List(unsubmittedApplication), privileges)
 
-          result.application mustEqual unsubmittedApplication
-          result.actions mustEqual("", "")
-          result.actionLinks mustEqual("", "")
+          result.loneElement.application mustEqual unsubmittedApplication
+          result.loneElement.actions mustEqual("", "")
+          result.loneElement.actionLinks mustEqual("", "")
         }
       }
     }
