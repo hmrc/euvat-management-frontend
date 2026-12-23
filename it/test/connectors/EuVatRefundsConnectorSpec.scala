@@ -100,4 +100,37 @@ class EuVatRefundsConnectorSpec extends AnyWordSpec with Matchers with MockitoSu
     }
   }
 
+  "EuVatRefundsConnector.getTraderKnownFacts" should {
+
+    val expectedResponse = TraderKnownFactsResponse(traderName = Some("Acme Trading Ltd"))
+
+    "call the correct URL and return the expected response" in {
+      reset(mockHttp, mockRequestBuilder)
+
+      when(mockHttp.get(any())(any())).thenReturn(mockRequestBuilder)
+      when(mockRequestBuilder.execute[TraderKnownFactsResponse](any(), any()))
+        .thenReturn(Future.successful(expectedResponse))
+
+      val result = connector.getTraderKnownFacts("123456789").futureValue
+
+      result shouldBe expectedResponse
+
+      verify(mockHttp).get(url"$baseUrl/agents/get-known-facts/123456789")
+      verify(mockRequestBuilder).execute[TraderKnownFactsResponse](any(), any())
+    }
+  }
+
+  "propagate failures from the HTTP client" in {
+    val failure = new RuntimeException("boom")
+
+    when(mockHttp.get(any())(any())).thenReturn(mockRequestBuilder)
+    when(mockRequestBuilder.execute[TraderKnownFactsResponse](any(), any()))
+      .thenReturn(Future.failed(failure))
+
+    val result = connector.getTraderKnownFacts("123456789")
+
+    whenReady(result.failed) { ex =>
+      ex shouldBe failure
+    }
+  }
 }
