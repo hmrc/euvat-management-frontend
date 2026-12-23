@@ -2,8 +2,6 @@
 
 ->          /hmrc-frontend                                  hmrcfrontend.Routes
 
-GET         /                                               controllers.IndexController.onPageLoad()
-
 GET         /assets/*file                                   controllers.Assets.versioned(path="/public", file: Asset)
 
 GET         /language/:lang                                 controllers.LanguageSwitchController.switchToLanguage(lang: String)
@@ -17,3 +15,7 @@ GET         /account/sign-out                               controllers.auth.Aut
 GET         /account/signed-out                             controllers.auth.SignedOutController.onPageLoad()
 
 GET         /unauthorised                                   controllers.UnauthorisedController.onPageLoad()
+
+GET         /                                               controllers.IndexController.onPageLoad()
+
+GET         /:vrn/claim-eu-vat-refund                       controllers.ManageEuvatClaimController.onPageLoad(vrn: String)

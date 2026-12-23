@@ -35,12 +35,25 @@ class FrontendAppConfig @Inject() (configuration: Configuration) {
   val loginUrl: String = configuration.get[String]("urls.login")
   val loginContinueUrl: String = configuration.get[String]("urls.loginContinue")
   val signOutUrl: String = configuration.get[String]("urls.signOut")
-  val makeClaimUrl: String = configuration.get[String]("urls.makeClaimUrl")
-  val viewClaimUrl: String = configuration.get[String]("urls.viewClaimUrl")
-  val updateClaimUrl: String = configuration.get[String]("urls.updateClaimUrl")
-  val amendClaimUrl: String = configuration.get[String]("urls.amendClaimUrl")
-  val updateAmendClaimUrl: String = configuration.get[String]("urls.updateAmendClaimUrl")
-  val deleteClaimUrl: String = configuration.get[String]("urls.deleteClaimUrl")
+
+  def makeClaimUrl(vrn: String): String = { // appId for new claim is -1
+    s"${configuration.get[String]("urls.baseClaimUrl")}/$vrn/-1?flow=new"
+  }
+  def viewClaimUrl(vrn: String, appId: Long): String = {
+    s"${configuration.get[String]("urls.baseClaimUrl")}/$vrn/$appId?flow=view"
+  }
+  def deleteClaimUrl(vrn: String, appId: Long): String = {
+    s"${configuration.get[String]("urls.baseClaimUrl")}/$vrn/$appId?flow=delete"
+  }
+  def editClaimUrl(vrn: String, appId: Long): String = {
+    s"${configuration.get[String]("urls.baseClaimUrl")}/$vrn/$appId?flow=edit"
+  }
+  def amendClaimUrl(vrn: String, appId: Long): String = {
+    s"${configuration.get[String]("urls.baseClaimUrl")}/$vrn/$appId?flow=amend"
+  }
+  def editAmendClaimUrl(vrn: String, appId: Long): String = {
+    s"${configuration.get[String]("urls.baseClaimUrl")}/$vrn/$appId?flow=updateAmend"
+  }
 
   def viewClaimUrlFor(applicationId: Long): String = s"$viewClaimUrl/$applicationId"
 

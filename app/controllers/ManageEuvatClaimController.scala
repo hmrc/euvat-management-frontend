@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-package controllers.agents
+package controllers
 
 import config.FrontendAppConfig
 import controllers.actions.*
@@ -30,7 +30,6 @@ import views.html.ManageEuvatClaimView
 import javax.inject.Inject
 import scala.concurrent.ExecutionContext
 
-// TODO - replace with agents landing controller
 class ManageEuvatClaimController @Inject() (
   override val messagesApi: MessagesApi,
   identify: IdentifierAction,
@@ -48,20 +47,20 @@ class ManageEuvatClaimController @Inject() (
   def onPageLoad(clientVrn: String): Action[AnyContent] = (identify andThen getData).async { implicit request =>
     service
       .getLatestApplications(buildAppRequest(clientVrn))
-      .map(latestResp => Ok(view(appConfig, latestResp.applications)))
+      .map(latestResp => Ok(view(appConfig, latestResp.applications, clientVrn)))
       .recover { case e =>
         logger.error("Failed to retrieve data from backend", e)
         Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
       }
   }
 
-  private def buildAppRequest(userId: String): LatestApplicationRequest = {
+  private def buildAppRequest(vatRegNumber: String): LatestApplicationRequest = {
     LatestApplicationRequest(
-      applicantVatRegNumber = userId,
+      applicantVatRegNumber = vatRegNumber, // For agent - client vrn
       refundingCountry      = None,
       startDate             = None,
       endDate               = None,
-      representativeId      = None, // For agents - agents vrn
+      representativeId      = None, // For agents - agent login vrn
       orderBy               = None,
       sortOrder             = None,
       startAt               = None,
