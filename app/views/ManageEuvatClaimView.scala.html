@@ -21,8 +21,23 @@
 
 @this(layout: templates.Layout, govukTable: GovukTable)
 
-@(config: FrontendAppConfig, applications: List[LatestApplication])(implicit request: Request[_], messages: Messages)
+@(config: FrontendAppConfig, applications: List[LatestApplication], clientName: Option[String] = None, clientVrn: Option[String] = None, clientBackLinkUrl: Option[String] = None)(implicit request: Request[_], messages: Messages)
 @dateFormatter = @{ DateTimeFormatter.ofPattern("MMM yyyy") }
+
+@pageTitleMessage = @{
+    clientName match {
+        case Some(name) => messages("manageEuvatClaim.agent.title", name)
+        case None       => messages("manageEuvatClaim.title")
+    }
+}
+
+@backLinkMessage = @{
+    clientName match {
+        case Some(name) => messages("manageEuvatClaim.agent.backLink", name)
+        case None       => messages("manageEuvatClaim.backLink")
+    }
+}
+
 @countryName(countryCode: String) = @{
     if (messages.lang.code == "cy") {
         config.euCountriesInWelsh.get(countryCode).getOrElse("")
@@ -69,11 +84,20 @@
     }
 }
 
-@layout(pageTitle = titleNoForm(messages("manageEuvatClaim.title")), useFullGrid = true, backLinkUrl = Some("#"), backLinkText = Some(messages("manageEuvatClaim.backLink"))) {
+@layout(pageTitle = titleNoForm(pageTitleMessage), useFullGrid = true, backLinkUrl = Some(clientBackLinkUrl.getOrElse("#")), backLinkText = Some(backLinkMessage)) {
     <div class ="govuk-grid-row">
         <div class="govuk-grid-column-two-thirds">
-            <h1 class="govuk-heading-l">@messages("manageEuvatClaim.h1")</h1>
-            <p class="govuk-body-l">@messages("manageEuvatClaim.p1")</p>
+            @clientName match {
+                case Some(name) => {
+                    <span class="govuk-caption-l">@messages("manageEuvatClaim.agent.caption", clientVrn.getOrElse(""))</span>
+                    <h1 class="govuk-heading-l">@messages("manageEuvatClaim.agent.h1", name)</h1>
+                    <p class="govuk-body-l">@messages("manageEuvatClaim.agent.p1")</p>
+                }
+                case None => {
+                    <h1 class="govuk-heading-l">@messages("manageEuvatClaim.h1")</h1>
+                    <p class="govuk-body-l">@messages("manageEuvatClaim.p1")</p>
+                }
+            }
             <a href="@{config.makeClaimUrl}" class="govuk-button" draggable="false" role="button">
                 @messages("manageEuvatClaim.button")
             </a>
