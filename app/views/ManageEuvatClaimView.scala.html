@@ -53,7 +53,7 @@
 }
 @actionLink(application: LatestApplication) = @{
     application.submissionStatus match {
-        case Some("S") => (config.viewClaimUrl, config.amendClaimUrl)
+        case Some("S") => (config.viewClaimUrlFor(application.applicationId), config.amendClaimUrl)
         case _         =>
             application.applicationStatus match {
                 case Some("D") => (config.updateClaimUrl, config.deleteClaimUrl)
