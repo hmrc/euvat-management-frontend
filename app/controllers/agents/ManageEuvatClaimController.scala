@@ -17,6 +17,7 @@
 package controllers.agents
 
 import config.FrontendAppConfig
+import controllers.ClaimActionServiceGuard
 import controllers.actions.*
 import models.TraderPrivileges
 import models.requests.LatestApplicationRequest
@@ -41,7 +42,7 @@ class ManageEuvatClaimController @Inject()(
                                             sessionRepository: SessionRepository,
                                             val controllerComponents: MessagesControllerComponents,
                                             service: EuVatRefundsService,
-                                            clock: Clock,
+                                            claimActionServiceGuard: ClaimActionServiceGuard,
                                             view: ManageEuvatClaimView
                                           )(using ExecutionContext)
   extends FrontendBaseController
@@ -58,7 +59,8 @@ class ManageEuvatClaimController @Inject()(
       val isGBTraderWhoCanAmend = true
       val showCreateNew = true
       val traderPrivileges = TraderPrivileges(isExemptGBTrader, isGBTraderWhoCanAmend, showCreateNew, isSingleMarketTrader)
-      Ok(view(appConfig, latestResp.applications, traderPrivileges, clock))
+      val claimsWithActions = latestResp.applications.map(claimActionServiceGuard.resolveActions(_, traderPrivileges))
+      Ok(view(appConfig, claimsWithActions))
     }
       
     eventualResult.recover { case e =>

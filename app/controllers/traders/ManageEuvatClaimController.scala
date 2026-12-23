@@ -17,6 +17,7 @@
 package controllers.traders
 
 import config.FrontendAppConfig
+import controllers.ClaimActionServiceGuard
 import controllers.actions.*
 import models.TraderPrivileges
 import models.requests.LatestApplicationRequest
@@ -28,7 +29,6 @@ import services.EuVatRefundsService
 import uk.gov.hmrc.play.bootstrap.frontend.controller.FrontendBaseController
 import views.html.ManageEuvatClaimView
 
-import java.time.Clock
 import javax.inject.Inject
 import scala.concurrent.ExecutionContext
 
@@ -40,7 +40,7 @@ class ManageEuvatClaimController @Inject() (
   sessionRepository: SessionRepository,
   val controllerComponents: MessagesControllerComponents,
   service: EuVatRefundsService,
-  clock: Clock,
+  claimActionServiceGuard: ClaimActionServiceGuard,
   view: ManageEuvatClaimView
 )(using ExecutionContext)
     extends FrontendBaseController
@@ -57,7 +57,8 @@ class ManageEuvatClaimController @Inject() (
       val isGBTraderWhoCanAmend = true
       val showCreateNew = true
       val traderPrivileges = TraderPrivileges(isExemptGBTrader, isGBTraderWhoCanAmend, showCreateNew, isSingleMarketTrader)
-      Ok(view(appConfig, latestResp.applications, traderPrivileges, clock))
+      val claimsWithActions = latestResp.applications.map(claimActionServiceGuard.resolveActions(_, traderPrivileges))
+      Ok(view(appConfig, claimsWithActions))
     }
 
     eventualResult.recover { case e =>

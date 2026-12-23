@@ -18,7 +18,7 @@ package controllers.traders
 
 import base.SpecBase
 import config.FrontendAppConfig
-import models.TraderPrivileges
+import models.ClaimWithActions
 import models.responses.{LatestApplication, LatestApplicationResponse, SingleMarketIndicator}
 import org.mockito.ArgumentMatchers.any
 import org.mockito.Mockito
@@ -66,15 +66,14 @@ class ManageEuvatClaimControllerSpec extends SpecBase with MockitoSugar {
       val result = route(application, request).value
       val config = application.injector.instanceOf[FrontendAppConfig]
       val view = application.injector.instanceOf[ManageEuvatClaimView]
-      val traderPrivileges = TraderPrivileges(
-        isExemptGBTrader = true,
-        isGBTraderWhoCanAmend = true,
-        showCreateNew = true,
-        isSingleMarketTrader = true
-      )
 
       status(result) mustEqual OK
-      contentAsString(result) mustEqual view(config, List(latestApplication), traderPrivileges, fixedClock)(request, messages(application)).toString
+      val claimWithActions = ClaimWithActions(
+        application = latestApplication,
+        actions = ("View", "Delete"),
+        actionLinks = (config.updateClaimUrl, config.deleteClaimUrl)
+      )
+      contentAsString(result) mustEqual view(config, List(claimWithActions))(request, messages(application)).toString
     }
   }
 
