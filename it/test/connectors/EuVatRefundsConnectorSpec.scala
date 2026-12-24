@@ -100,4 +100,33 @@ class EuVatRefundsConnectorSpec extends AnyWordSpec with Matchers with MockitoSu
     }
   }
 
+  "EuVatRefundsConnector.getSingleMarketIndicator" should {
+
+    "call the correct URL and return the expected response" in {
+      val expected = SingleMarketIndicator(Some(1))
+      when(mockHttp.get(any())(any())).thenReturn(mockRequestBuilder)
+      when(mockRequestBuilder.execute[SingleMarketIndicator](any(), any()))
+        .thenReturn(Future.successful(expected))
+
+      val result = connector.getSingleMarketIndicator().futureValue
+      result shouldBe expected
+
+      verify(mockHttp).get(url"$baseUrl/traders/get-known-facts")
+      verify(mockRequestBuilder).execute[SingleMarketIndicator](any(), any())
+    }
+
+    "propagate failures from the HTTP client" in {
+      val failure = new RuntimeException("boom")
+
+      when(mockHttp.get(any())(any())).thenReturn(mockRequestBuilder)
+      when(mockRequestBuilder.execute[SingleMarketIndicator](any(), any()))
+        .thenReturn(Future.failed(failure))
+
+      val result = connector.getSingleMarketIndicator()
+      whenReady(result.failed) { ex =>
+        ex shouldBe failure
+      }
+    }
+  }
+
 }

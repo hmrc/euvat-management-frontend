@@ -17,7 +17,9 @@
 package controllers.agents
 
 import config.FrontendAppConfig
+import controllers.ClaimActionServiceGuard
 import controllers.actions.*
+import models.TraderPrivileges
 import models.requests.LatestApplicationRequest
 import play.api.Logging
 import play.api.i18n.{I18nSupport, MessagesApi}
@@ -31,28 +33,39 @@ import javax.inject.Inject
 import scala.concurrent.ExecutionContext
 
 // TODO - replace with agents landing controller
-class ManageEuvatClaimController @Inject() (
-  override val messagesApi: MessagesApi,
-  identify: IdentifierAction,
-  getData: DataRetrievalAction,
-  appConfig: FrontendAppConfig,
-  sessionRepository: SessionRepository,
-  val controllerComponents: MessagesControllerComponents,
-  service: EuVatRefundsService,
-  view: ManageEuvatClaimView
-)(using ExecutionContext)
-    extends FrontendBaseController
+class ManageEuvatClaimController @Inject()(
+                                            override val messagesApi: MessagesApi,
+                                            identify: IdentifierAction,
+                                            getData: DataRetrievalAction,
+                                            appConfig: FrontendAppConfig,
+                                            sessionRepository: SessionRepository,
+                                            val controllerComponents: MessagesControllerComponents,
+                                            service: EuVatRefundsService,
+                                            claimActionServiceGuard: ClaimActionServiceGuard,
+                                            view: ManageEuvatClaimView
+                                          )(using ExecutionContext)
+  extends FrontendBaseController
     with I18nSupport
     with Logging {
 
   def onPageLoad(clientVrn: String): Action[AnyContent] = (identify andThen getData).async { implicit request =>
-    service
-      .getLatestApplications(buildAppRequest(clientVrn))
-      .map(latestResp => Ok(view(appConfig, latestResp.applications)))
-      .recover { case e =>
-        logger.error("Failed to retrieve data from backend", e)
-        Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
-      }
+    val eventualResult = for {
+      singleMarketIndicator <- service.getSingleMarketIndicator()
+      latestResp <- service.getLatestApplications(buildAppRequest(clientVrn))
+    } yield {
+      val isSingleMarketTrader = singleMarketIndicator.singleMarketIndicator.contains(1)
+      val isGBTraderWhoCanAmend = appConfig.canAmendVrns.contains(clientVrn)
+      val showCreateNew = appConfig.canCreateVrns.contains(clientVrn)
+      val isExemptGBTrader = isGBTraderWhoCanAmend || showCreateNew
+      val traderPrivileges = TraderPrivileges(isExemptGBTrader, isGBTraderWhoCanAmend, showCreateNew, isSingleMarketTrader)
+      val claimsWithActions = claimActionServiceGuard.resolveActions(latestResp.applications, traderPrivileges)
+      Ok(view(appConfig, claimsWithActions))
+    }
+      
+    eventualResult.recover { case e =>
+      logger.error("Failed to retrieve data from backend", e)
+      Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
+    }
   }
 
   private def buildAppRequest(userId: String): LatestApplicationRequest = {

@@ -30,6 +30,7 @@ import play.api.i18n.{Messages, MessagesApi}
 import play.api.inject.bind
 import play.api.inject.guice.GuiceApplicationBuilder
 import play.api.test.FakeRequest
+import repositories.SessionRepository
 import services.EuVatRefundsService
 
 trait SpecBase
@@ -46,10 +47,12 @@ trait SpecBase
   def emptyUserAnswers: UserAnswers = UserAnswers(userAnswersId)
   def messages(app: Application): Messages = app.injector.instanceOf[MessagesApi].preferred(FakeRequest())
   protected val mockEuVatRefundsService: EuVatRefundsService = mock[EuVatRefundsService]
+  protected val mockSessionRepository: SessionRepository = mock[SessionRepository]
 
   override protected def beforeEach(): Unit = {
     super.beforeEach()
     Mockito.reset(mockEuVatRefundsService)
+    Mockito.reset(mockSessionRepository)
   }
 
   protected def applicationBuilder(userAnswers: Option[UserAnswers] = None): GuiceApplicationBuilder =
