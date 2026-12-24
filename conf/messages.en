@@ -59,3 +59,8 @@ manageEuvatClaim.status.a = Amend in progress
 manageEuvatClaim.status.d = In progress
 manageEuvatClaim.p3 = You do not have any existing claims.
 manageEuvatClaim.reference = Details not added
+
+retrievingClient.title = Finding your client list
+retrievingClient.heading = Finding your client list
+retrievingClient.paragraph = Wait a few moments while we find your clients.
+retrievingClient.warning = Do not refresh this page or use your browser’s back button.

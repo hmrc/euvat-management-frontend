@@ -18,7 +18,8 @@ package connectors
 
 import base.SpecBase
 import com.sun.net.httpserver.HttpServer
-import models.responses.ProcessWaitTimes
+import models.ClientListStatus
+import models.responses.{ClientListDownloadStatusResponse, ProcessWaitTimes}
 import org.mockito.ArgumentMatchers.any
 import org.mockito.Mockito.{verify, when}
 import org.scalatestplus.mockito.MockitoSugar
@@ -70,7 +71,8 @@ class EuVatRefundsConnectorSpec extends SpecBase with MockitoSugar {
 
   "ProcessWaitTimes" - {
     "must read the backend response" in {
-      Json.parse("""{"browserInvocationInterval":2500,"businessServiceIntervals":[1000,5000]}""")
+      Json
+        .parse("""{"browserInvocationInterval":2500,"businessServiceIntervals":[1000,5000]}""")
         .as[ProcessWaitTimes] mustEqual ProcessWaitTimes(2500, List(1000, 5000))
     }
 
@@ -86,18 +88,21 @@ class EuVatRefundsConnectorSpec extends SpecBase with MockitoSugar {
       val receivedAuth = new AtomicReference[String]()
       val receivedMethod = new AtomicReference[String]()
       val receivedPath = new AtomicReference[String]()
-      server.createContext("/euvat-refunds/agents/client-download", exchange => {
-        receivedAuth.set(exchange.getRequestHeaders.getFirst("Authorization"))
-        receivedMethod.set(exchange.getRequestMethod)
-        receivedPath.set(exchange.getRequestURI.toString)
-        val (status, body) = response.get()
-        val bytes = body.getBytes(StandardCharsets.UTF_8)
-        exchange.getResponseHeaders.add("Content-Type", "application/json")
-        exchange.sendResponseHeaders(status, bytes.length.toLong)
-        val stream = exchange.getResponseBody
-        try stream.write(bytes)
-        finally stream.close()
-      })
+      server.createContext(
+        "/euvat-refunds/agents/client-download",
+        exchange => {
+          receivedAuth.set(exchange.getRequestHeaders.getFirst("Authorization"))
+          receivedMethod.set(exchange.getRequestMethod)
+          receivedPath.set(exchange.getRequestURI.toString)
+          val (status, body) = response.get()
+          val bytes = body.getBytes(StandardCharsets.UTF_8)
+          exchange.getResponseHeaders.add("Content-Type", "application/json")
+          exchange.sendResponseHeaders(status, bytes.length.toLong)
+          val stream = exchange.getResponseBody
+          try stream.write(bytes)
+          finally stream.close()
+        }
+      )
       server.start()
       try {
         val app = new GuiceApplicationBuilder()
@@ -126,6 +131,43 @@ class EuVatRefundsConnectorSpec extends SpecBase with MockitoSugar {
       } finally {
         server.stop(0)
       }
+    }
+  }
+
+  "getClientListDownloadStatus" - {
+
+    "must call the backend with the supplied header carrier and return the response" in {
+      val http = mock[HttpClientV2]
+      val builder = mock[RequestBuilder]
+      val config = mock[ServicesConfig]
+      val expected = ClientListDownloadStatusResponse(ClientListStatus.Succeeded)
+
+      when(config.baseUrl("euvat-refunds")).thenReturn("http://localhost:18502")
+      when(http.get(any())(any())).thenReturn(builder)
+      when(builder.execute[ClientListDownloadStatusResponse](any(), any()))
+        .thenReturn(Future.successful(expected))
+
+      val connector = new EuVatRefundsConnector(config, http)
+
+      connector.getClientListDownloadStatus().futureValue mustEqual expected
+
+      verify(http).get(url"http://localhost:18502/euvat-refunds/client-list-status")(hc)
+    }
+
+    "must propagate backend failures" in {
+      val http = mock[HttpClientV2]
+      val builder = mock[RequestBuilder]
+      val config = mock[ServicesConfig]
+      val failure = UpstreamErrorResponse("Forbidden", 403)
+
+      when(config.baseUrl("euvat-refunds")).thenReturn("http://localhost:18502")
+      when(http.get(any())(any())).thenReturn(builder)
+      when(builder.execute[ClientListDownloadStatusResponse](any(), any()))
+        .thenReturn(Future.failed(failure))
+
+      val connector = new EuVatRefundsConnector(config, http)
+
+      connector.getClientListDownloadStatus().failed.futureValue mustEqual failure
     }
   }
 }
