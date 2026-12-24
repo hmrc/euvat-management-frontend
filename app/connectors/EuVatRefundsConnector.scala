@@ -17,7 +17,7 @@
 package connectors
 
 import models.requests.LatestApplicationRequest
-import models.responses.LatestApplicationResponse
+import models.responses.{AgentClientList, LatestApplicationResponse}
 import play.api.Logging
 import play.api.libs.json.Json
 import play.api.libs.ws.JsonBodyWritables.writeableOf_JsValue
@@ -46,5 +46,10 @@ class EuVatRefundsConnector @Inject() (config: ServicesConfig, http: HttpClientV
 
   def initiateClientDownload()(implicit hc: HeaderCarrier): Future[ProcessWaitTimes] =
     http.get(url"$euVatRefundsBaseUrl/agents/client-download").execute[ProcessWaitTimes]
+
+  def getAgentClientList(start: Int = 0, count: Int = 10)(implicit hc: HeaderCarrier): Future[AgentClientList] =
+    http
+      .get(url"$euVatRefundsBaseUrl/agents/client-list?start=$start&count=$count")
+      .execute[AgentClientList]
 
 }

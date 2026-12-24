@@ -1,0 +1,154 @@
+@*
+ * Copyright 2026 HM Revenue & Customs
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ *@
+
+@import models.responses.AgentClientList
+@import uk.gov.hmrc.govukfrontend.views.html.components._
+
+@this(
+    layout: templates.Layout,
+    govukSelect: GovukSelect,
+    govukInput: GovukInput,
+    govukButton: GovukButton,
+    govukTable: GovukTable,
+    govukPagination: GovukPagination
+)
+
+@(clientList: AgentClientList, currentPage: Int, pageSize: Int)(implicit request: Request[_], messages: Messages)
+
+@totalPages = @{(clientList.totalCount + pageSize - 1) / pageSize}
+@startClient = @{(currentPage - 1) * pageSize + 1}
+@endClient = @{math.min(currentPage * pageSize, clientList.totalCount)}
+
+@layout(
+    pageTitle = titleNoForm(messages("clientList.title")),
+    useFullGrid = true,
+    backLinkUrl = Some("#"),
+    backLinkText = Some(messages("clientList.back"))
+) {
+<div class="govuk-grid-row">
+    <div class="govuk-grid-column-two-thirds">
+
+        <h1 class="govuk-heading-l">@messages("clientList.heading")</h1>
+
+        <p class="govuk-body-l">@messages("clientList.description")</p>
+
+        <h2 class="govuk-heading-m">@messages("clientList.findClient")</h2>
+
+        <form action="@controllers.agents.routes.ClientListController.onPageLoad(1).url" method="GET">
+
+            @govukSelect(Select(
+                id = "searchBy",
+                name = "searchBy",
+                classes = "govuk-!-width-one-half",
+                label = Label(
+                    content = Text(messages("clientList.searchBy"))
+                ),
+                hint = Some(Hint(
+                    content = Text(messages("clientList.searchHint"))
+                )),
+                items = Seq(
+                    SelectItem(
+                        value = Some("clientName"),
+                        text = messages("clientList.clientName"),
+                        selected = true
+                    ),
+                    SelectItem(
+                        value = Some("vatRegistrationNumber"),
+                        text = messages("clientList.vatRegistrationNumber")
+                    ),
+                    SelectItem(
+                        value = Some("clientReference"),
+                        text = messages("clientList.clientReference")
+                    )
+                )
+            ))
+
+            @govukInput(Input(
+                id = "search",
+                name = "search",
+                label = Label(
+                    content = Text(messages("clientList.enterSearch"))
+                )
+            ))
+
+            <div class="govuk-button-group">
+                @govukButton(Button(
+                content = Text(messages("clientList.searchButton"))
+                ))
+
+                <a href="@controllers.agents.routes.ClientListController.onPageLoad(1).url" class="govuk-link">
+                    @messages("clientList.clearSearch")
+                </a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="govuk-grid-row">
+    <div class="govuk-grid-column-full">
+
+        @govukTable(Table(
+            caption = Some(
+                if (clientList.totalCount > pageSize)
+                    messages("clientList.showingClientsPaginated", startClient, endClient, clientList.totalCount)
+                else
+                    messages("clientList.showingClients", clientList.totalCount)
+            ),
+            captionClasses = "govuk-table__caption--m",
+            classes = "govuk-table--small-text-until-tablet",
+            head = Some(Seq(
+                HeadCell(content = Text(messages("clientList.clientName"))),
+                HeadCell(content = Text(messages("clientList.vatRegistrationNumber"))),
+                HeadCell(content = Text(messages("clientList.clientReference"))),
+                HeadCell(content = Text(messages("clientList.action")))
+            )),
+            rows = clientList.clients.map { client =>
+            Seq(
+                TableRow( content = Text(client.clientName.getOrElse(messages("clientList.notProvided")))),
+                TableRow( content = Text(client.vatRegistrationNumber) ),
+                TableRow( content = Text(client.clientReference.getOrElse(messages("clientList.notProvided")))),
+                TableRow( content = HtmlContent( s"""<a href="#" class="govuk-link">${messages("clientList.remove")}</a>""" ) )
+            )
+            }
+        ))
+
+        @if(totalPages > 1) {
+            @govukPagination(Pagination(
+            items = Some((1 to totalPages).map { page =>
+                PaginationItem(
+                    href = controllers.agents.routes.ClientListController.onPageLoad(page).url,
+                    number = Some(page.toString),
+                    current = Some(page == currentPage)
+                )
+            }),
+            previous = if(currentPage > 1) {
+                Some(PaginationLink(href = controllers.agents.routes.ClientListController.onPageLoad(currentPage - 1).url))
+            } else None,
+            next = if(currentPage < totalPages) {
+                Some(PaginationLink(href = controllers.agents.routes.ClientListController.onPageLoad(currentPage + 1).url ))
+            } else None
+            ))
+        }
+
+        <p class="govuk-body">
+            <a href="#" class="govuk-link">
+                @messages("clientList.downloadCsv")
+            </a>
+        </p>
+
+    </div>
+</div>
+}
