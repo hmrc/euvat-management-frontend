@@ -19,3 +19,5 @@ GET         /unauthorised                                   controllers.Unauthor
 GET         /                                               controllers.IndexController.onPageLoad()
 
 GET         /:vrn/claim-eu-vat-refund                       controllers.ManageEuvatClaimController.onPageLoad(vrn: String)
+
+GET         /agent/no-authorised-clients                   controllers.agents.NoAuthorisedClientsController.onPageLoad()

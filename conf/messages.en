@@ -59,3 +59,15 @@ manageEuvatClaim.status.a = Amend in progress
 manageEuvatClaim.status.d = In progress
 manageEuvatClaim.p3 = You do not have any existing claims.
 manageEuvatClaim.reference = Details not added
+
+noAuthorisedClients.title = No authorised clients
+noAuthorisedClients.heading = No authorised clients
+noAuthorisedClients.p1 = You do not have any clients authorised to use this service.
+noAuthorisedClients.h2 = What you need to do
+noAuthorisedClients.p2 = You can either
+noAuthorisedClients.bullet1 = ask your client to authorise you through their
+noAuthorisedClients.bullet1.link = HMRC online account (opens in new tab)
+noAuthorisedClients.bullet2 = complete the
+noAuthorisedClients.bullet2.link = Online Agent Authorisation (opens in new tab)
+noAuthorisedClients.bullet2.end = process in order to act on your client’s behalf
+noAuthorisedClients.p3 = Once a client has been authorised, it can take up to 5 working days for them to appear on your account.
