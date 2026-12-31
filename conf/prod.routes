@@ -1,7 +1,6 @@
 # Add all the application routes to the app.routes file
 
-->         /                            health.Routes
+->      /                               health.Routes
 
-->         /manage-eu-vat               app.Routes
-->         /manage-eu-vat/trader        trader.Routes
-->         /manage-eu-vat/agent         agent.Routes
+# Entry point
+->      /manage-eu-vat                  app.Routes

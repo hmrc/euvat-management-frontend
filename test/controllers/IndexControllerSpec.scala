@@ -41,7 +41,7 @@ class IndexControllerSpec extends SpecBase {
         val result = controller.onPageLoad()(request)
 
         status(result) mustEqual SEE_OTHER
-        redirectLocation(result).value mustBe controllers.traders.routes.ManageEuvatClaimController.onPageLoad(identifierValue).url
+        redirectLocation(result).value mustBe routes.ManageEuvatClaimController.onPageLoad(identifierValue).url
       }
     }
   }
